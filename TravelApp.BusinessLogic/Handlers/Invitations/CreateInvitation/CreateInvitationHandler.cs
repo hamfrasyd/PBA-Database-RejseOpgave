@@ -6,7 +6,6 @@ using TravelApp.BusinessLogic.DTOs.Trips;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Interfaces;
 using TravelApp.BusinessLogic.Models.Invitations;
-using TravelApp.BusinessLogic.Models.Trips;
 
 namespace TravelApp.BusinessLogic.Handlers.Invitations.SendInvitation
 {

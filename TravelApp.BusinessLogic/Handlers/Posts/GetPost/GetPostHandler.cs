@@ -2,6 +2,7 @@ using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Interfaces;
 using TravelApp.BusinessLogic.Models.Posts;
+using TravelApp.BusinessLogic.Models.Users;
 
 namespace TravelApp.BusinessLogic.Handlers.Posts.GetPost
 {
@@ -29,19 +30,20 @@ namespace TravelApp.BusinessLogic.Handlers.Posts.GetPost
                 throw new TravelAppNotFoundException($"Post {id} was not found.");
             }
 
-            if (postFromDb.User is null)
+            TravelUser? author = postFromDb.User;
+            if (author is null)
             {
                 throw new TravelAppNotFoundException($"User for post {id} was not found.");
             }
 
-            if (postFromDb.User.IsPrivate)
+            if (author.IsPrivate)
             {
-                AccessRules.RequireCurrentUserIsOwnerOrAdminWhenProfileIsPrivate(_currentUser, postFromDb.User.Id, true);
+                AccessRules.RequireCurrentUserIsOwnerOrAdminWhenProfileIsPrivate(_currentUser, author.Id, true);
             }
             GetPostResponse response = new GetPostResponse
             {
                 Id = postFromDb.Id,
-                UserId = postFromDb.User.Id,
+                UserId = author.Id,
                 Content = postFromDb.Content
             };
 

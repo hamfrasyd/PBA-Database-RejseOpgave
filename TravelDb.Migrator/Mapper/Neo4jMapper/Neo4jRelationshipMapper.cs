@@ -152,7 +152,7 @@ public static class Neo4jRelationshipMapper
                         fromId = Convert.ToInt64(row[mapping.FromColumn], CultureInfo.InvariantCulture),
 
                         toId = Convert.ToInt64(row[mapping.ToColumn], CultureInfo.InvariantCulture),
-                        properties = row.Where(pair => pair.Key == "Role" || pair.Key == "Position").ToDictionary(pair => pair.Key, pair => Convert.ToInt64(pair.Value, CultureInfo.InvariantCulture))
+                        properties = row.Where(pair => (pair.Key == "Role" || pair.Key == "Position") && pair.Value is byte or short or int or long).ToDictionary(pair => pair.Key, pair => Convert.ToInt64(pair.Value, CultureInfo.InvariantCulture))
                     })
                     .ToList();
 

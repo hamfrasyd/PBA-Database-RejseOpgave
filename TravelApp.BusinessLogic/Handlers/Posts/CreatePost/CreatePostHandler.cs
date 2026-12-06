@@ -41,7 +41,7 @@ namespace TravelApp.BusinessLogic.Handlers.Posts.CreatePost
 
             await unitOfWork.CommitAsync();
 
-            CreatePostResponse response = new CreatePostResponse { Id = addedPost.Id, Content = addedPost.Content, UserId = addedPost.User.Id };
+            CreatePostResponse response = new CreatePostResponse { Id = addedPost.Id, Content = addedPost.Content, UserId = user.Id };
 
             return response;
         }

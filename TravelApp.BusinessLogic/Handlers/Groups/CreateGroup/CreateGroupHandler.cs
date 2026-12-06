@@ -7,7 +7,6 @@ using System.Text;
 using TravelApp.BusinessLogic.DTOs.Groups;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Interfaces;
-using TravelApp.BusinessLogic.Models.Groups;
 
 namespace TravelApp.BusinessLogic.Handlers.Groups.CreateGroup
 {

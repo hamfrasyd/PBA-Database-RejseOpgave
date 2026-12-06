@@ -38,7 +38,7 @@ namespace TravelApp.BusinessLogic.Handlers.Posts.GetPosts
                 .Select(post => new GetPostsResponse
                 {
                     Id = post.Id,
-                    UserId = post.User.Id,
+                    UserId = user.Id,
                     Content = post.Content
                 })
                 .ToList();

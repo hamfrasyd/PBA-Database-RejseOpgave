@@ -2,10 +2,10 @@ using Microsoft.Extensions.Configuration;
 
 namespace TravelApp.Configuration;
 
-/// <summary>Loads database settings from the TravelApp.API appsettings files.</summary>
+/// <summary>Loads database settings from appsettings.json, user secrets, and environment variables.</summary>
 public static class AppConfiguration
 {
-    /// <summary>Loads the shared appsettings and the file for the current environment.</summary>
+    /// <summary>Loads shared appsettings, then user secrets in Development and environment variables.</summary>
     /// <returns>The connection settings for Development or Production.</returns>
     /// <exception cref="InvalidOperationException">Thrown when a required setting is missing.</exception>
     public static AppDatabaseSettings Load()
@@ -14,17 +14,25 @@ public static class AppConfiguration
             ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
             ?? "Development";
 
-        IConfiguration configuration = new ConfigurationBuilder()
+        IConfigurationBuilder configurationBuilder = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: false)
-            .AddJsonFile($"appsettings.{environmentName}.json", optional: false)
+            .AddJsonFile("appsettings.json", optional: false);
+
+        // Development reads dotnet user secrets. Production reads Azure or GitHub environment variables.
+        bool isDevelopment = string.Equals(environmentName, "Development", StringComparison.OrdinalIgnoreCase);
+        if (isDevelopment)
+        {
+            configurationBuilder.AddUserSecrets("7f4c2a91-6e38-4b15-9d70-c1a8e5f24b63");
+        }
+
+        IConfiguration configuration = configurationBuilder
             .AddEnvironmentVariables()
             .Build();
 
         return new AppDatabaseSettings
         {
             EnvironmentName = environmentName,
-            IsDevelopment = string.Equals(environmentName, "Development", StringComparison.OrdinalIgnoreCase),
+            IsDevelopment = isDevelopment,
             SqlTravelDb = Require(configuration, "ConnectionStrings:SqlTravelDb"),
             SqlTravelDbSetup = Require(configuration, "ConnectionStrings:SqlTravelDbSetup"),
             SqlTravelDbMaster = Require(configuration, "ConnectionStrings:SqlTravelDbMaster"),

@@ -89,7 +89,7 @@ try
         throw new InvalidOperationException($"Ukendt miljø '{settings.EnvironmentName}'. Brug Development eller Production.");
     }
 
-    // Both environments. The connection strings come from appsettings.Development.json or appsettings.Production.json.
+    // Both environments. The connection strings come from appsettings, user secrets, or environment variables.
     Console.WriteLine("Klargør MongoDB...");
     await mongoService.InitializeAsync(settings.MongoTravelDb, settings.MongoTravelDbName);
     Console.WriteLine("MongoDB er klar.");

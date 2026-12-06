@@ -7,6 +7,7 @@
     <Nullable>enable</Nullable>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
+    <UserSecretsId>7f4c2a91-6e38-4b15-9d70-c1a8e5f24b63</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,8 +16,6 @@
 
   <ItemGroup>
     <Content Include="..\TravelApp.API\appsettings.json" Link="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\TravelApp.API\appsettings.Development.json" Link="appsettings.Development.json" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\TravelApp.API\appsettings.Production.json" Link="appsettings.Production.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace TravelApp.BusinessLogic.Handlers.Accounts.Register
 {
@@ -18,8 +18,8 @@ namespace TravelApp.BusinessLogic.Handlers.Accounts.Register
         public DateOnly? Birthday { get; set; } 
 
         /// <summary>Gets or sets the ID of the user's home city.</summary>
-        [Range(1, int.MaxValue)]
         public int CityId { get; set; }
+        public int? ExternalCityId { get; set; }
 
         /// <summary>Gets or sets whether the profile is private.</summary>
         public bool IsPrivate { get; set; } = true;

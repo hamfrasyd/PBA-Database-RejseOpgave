@@ -1,4 +1,4 @@
-﻿-- Kontrollerer achievements for de angivne brugere baseret på rejser, byer, anmeldelser og venskaber.
+-- Kontrollerer achievements for de angivne brugere baseret på rejser, byer, anmeldelser og venskaber.
 -- Tildeler kun achievements, som brugerne endnu ikke har modtaget.
 
 CREATE OR ALTER PROCEDURE dbo.AwardAchievements
@@ -51,7 +51,7 @@ BEGIN
                 ON Trip.Id = Participant.Trip_Id
             JOIN @Users AS CandidateUser
                 ON CandidateUser.User_Id = Participant.User_Id
-            WHERE Trip.IsCompleted = 1
+            WHERE Trip.Status = 2
             GROUP BY Participant.User_Id
         )
         INSERT INTO @EligibleAchievements (UserId, AchievementName)
@@ -82,7 +82,7 @@ BEGIN
             ON Trip.Id = Participant.Trip_Id
         JOIN dbo.TripStop AS TripStop
             ON TripStop.Trip_Id = Trip.Id
-        WHERE Trip.IsCompleted = 1
+        WHERE Trip.Status = 2
         GROUP BY Participant.User_Id
         HAVING COUNT(DISTINCT TripStop.City_Id) >= 10;
 

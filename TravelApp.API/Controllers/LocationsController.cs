@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using TravelApp.BusinessLogic.DTOs.Pagination;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TravelApp.API.ExceptionFilters;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
@@ -26,18 +27,19 @@ namespace TravelApp.API.Controllers
         /// <exception cref="TravelAppNotFoundException">Thrown when the country does not exist.</exception>
         // POST api/locations/cities
         [HttpPost("cities")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SystemAdmin")]
         [ProducesResponseType(typeof(CreateCityResponse), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<CreateCityResponse>> CreateCity([FromBody] CreateCityRequest request, [FromServices] CreateCityHandler createCityHandler)
         {
             CreateCityResponse createdCity = await createCityHandler.CreateCityAsync(request);
+            ActionResult<CreateCityResponse> response = Created($"/api/locations/cities/{createdCity.Id}", createdCity);
 
-            return Created($"/api/locations/cities/{createdCity.Id}", createdCity);
+            return response;
         }
 
         #endregion
@@ -51,13 +53,14 @@ namespace TravelApp.API.Controllers
         // GET api/locations/cities
         [HttpGet("cities")]
         [AllowAnonymous]
-        [ProducesResponseType(typeof(List<GetCitiesResponse>), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<List<GetCitiesResponse>>> GetCities([FromQuery] GetCitiesRequest request, [FromServices] GetCitiesHandler getCitiesHandler)
+        [ProducesResponseType(typeof(PagedResultDTO<GetCitiesResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<PagedResultDTO<GetCitiesResponse>>> GetCities([FromQuery] GetCitiesRequest request, [FromServices] GetCitiesHandler getCitiesHandler)
         {
-            List<GetCitiesResponse> result = await getCitiesHandler.GetCitiesAsync(request);
+            PagedResultDTO<GetCitiesResponse> result = await getCitiesHandler.GetCitiesAsync(request);
+            ActionResult<PagedResultDTO<GetCitiesResponse>> response = Ok(result);
 
-            return Ok(result);
+            return response;
         }
 
         /// <summary>Lists countries, optionally filtered by continent.</summary>
@@ -68,12 +71,13 @@ namespace TravelApp.API.Controllers
         [HttpGet("countries")]
         [AllowAnonymous]
         [ProducesResponseType(typeof(List<GetCountriesResponse>), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<List<GetCountriesResponse>>> GetCountries([FromQuery] int? continentId, [FromServices] GetCountriesHandler getCountriesHandler)
         {
             List<GetCountriesResponse> result = await getCountriesHandler.GetCountriesAsync(continentId);
+            ActionResult<List<GetCountriesResponse>> response = Ok(result);
 
-            return Ok(result);
+            return response;
         }
 
         /// <summary>Lists continents.</summary>
@@ -83,12 +87,13 @@ namespace TravelApp.API.Controllers
         [HttpGet("continents")]
         [AllowAnonymous]
         [ProducesResponseType(typeof(List<GetContinentsResponse>), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<List<GetContinentsResponse>>> GetContinents([FromServices] GetContinentsHandler getContinentsHandler)
         {
             List<GetContinentsResponse> result = await getContinentsHandler.GetContinentsAsync();
+            ActionResult<List<GetContinentsResponse>> response = Ok(result);
 
-            return Ok(result);
+            return response;
         }
 
         #endregion
@@ -104,13 +109,14 @@ namespace TravelApp.API.Controllers
         [HttpGet("cities/{cityId:int}")]
         [AllowAnonymous]
         [ProducesResponseType(typeof(GetCityResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<GetCityResponse>> GetCity([FromRoute] int cityId, [FromServices] GetCityHandler getCityHandler)
         {
             GetCityResponse result = await getCityHandler.GetCityAsync(cityId);
+            ActionResult<GetCityResponse> response = Ok(result);
 
-            return Ok(result);
+            return response;
         }
 
         /// <summary>Retrieves destination statistics for a city.</summary>
@@ -122,13 +128,14 @@ namespace TravelApp.API.Controllers
         [HttpGet("cities/{cityId:int}/stats")]
         [AllowAnonymous]
         [ProducesResponseType(typeof(GetCityStatsResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<GetCityStatsResponse>> GetStats([FromRoute] int cityId, [FromServices] GetCityStatsHandler getCityStatsHandler)
         {
             GetCityStatsResponse result = await getCityStatsHandler.GetCityStatsAsync(cityId);
+            ActionResult<GetCityStatsResponse> response = Ok(result);
 
-            return Ok(result);
+            return response;
         }
 
         #endregion

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -35,8 +35,8 @@
 
 	<ItemGroup>
 	  <EmbeddedResource Remove="..\TravelDb.Scripts\01_Setup\015_CreateTable_InvitationStatus.sql" />
-	  <EmbeddedResource Remove="..\TravelDb.Scripts\03_StoredProcedures\003_ExpireInvitation.sql" />
-	  <EmbeddedResource Remove="..\TravelDb.Scripts\06_Views\004_vw_PendingInvitations.sql" />
+
+
 	  <EmbeddedResource Remove="..\TravelDb.Scripts\08_InsertData\002_InsertStatus.sql" />
 	</ItemGroup>
 </Project>

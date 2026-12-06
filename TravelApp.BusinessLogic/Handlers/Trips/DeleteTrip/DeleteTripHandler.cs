@@ -1,4 +1,4 @@
-﻿using TravelApp.BusinessLogic.Auth;
+using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Handlers.Trips.ManageTripRelations;
 using TravelApp.BusinessLogic.Interfaces;
@@ -28,7 +28,7 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.DeleteTrip
         {
             await using IUnitOfWork unitOfWork =  _unitOfWorkFactory.Create();
 
-            await TripAccessHelper.EnsureCanModifyAsync(unitOfWork, tripId, _currentUser);
+            await TripAccessHelper.EnsureOwnerAsync(unitOfWork, tripId, _currentUser);
 
             await unitOfWork.Trips.DeleteAsync(tripId);
             await unitOfWork.CommitAsync();

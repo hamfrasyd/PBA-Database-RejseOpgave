@@ -1,4 +1,6 @@
-﻿/// <summary>Represents the response for retrieving a pending invitation.</summary>
+using TravelApp.BusinessLogic.Handlers.Invitations;
+using TravelApp.BusinessLogic.Models.Invitations;
+/// <summary>Represents the response for retrieving a pending invitation.</summary>
 public class GetMyPendingInvitationResponse
 {
     /// <summary>Gets or sets the invitation identifier.</summary>
@@ -12,7 +14,8 @@ public class GetMyPendingInvitationResponse
     /// <summary>Gets or sets the trip start date.</summary>
     public DateTime? TripStartDate { get; set; }
     /// <summary>Gets or sets the invitation response.</summary>
-    public bool? IsAccepted { get; set; }
+    public InvitationStatus Status { get; set; }
     /// <summary>Gets or sets the invitation send date.</summary>
     public DateTime SendDate { get; set; }
+        public DateTime ExpiresAt { get; set; }
 }

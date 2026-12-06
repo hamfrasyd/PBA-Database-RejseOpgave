@@ -1,4 +1,4 @@
-﻿using MongoDB.Bson;
+using MongoDB.Bson;
 using TravelDb.Migrator.Models;
 using static TravelDb.Migrator.Mapper.MongoMapper.SqlMapping;
 
@@ -27,7 +27,12 @@ public static class GroupMapper
             // Finder de brugere, der er medlem af gruppen.
             var members = memberships
                 .Where(m => Id(m, "Group_Id") == groupId)
-                .Select(m => UserMapper.MapReference(snapshot, Id(m, "User_Id")));
+                .Select(m =>
+                {
+                    BsonDocument member = UserMapper.MapReference(snapshot, Id(m, "User_Id"));
+                    member["role"] = Value(m, "Role");
+                    return member;
+                });
 
             // Opretter et MongoDB-dokument med gruppens oplysninger og medlemmer.
             var document = new BsonDocument
@@ -35,6 +40,7 @@ public static class GroupMapper
                 ["_id"] = groupId,
                 ["name"] = Value(group, "Name"),
                 ["description"] = Value(group, "Description"),
+                ["isPrivate"] = Value(group, "IsPrivate"),
                 ["users"] = Array(members)
             };
             documents.Add(document);

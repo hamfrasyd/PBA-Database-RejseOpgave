@@ -38,7 +38,7 @@ namespace TravelApp.BusinessLogic.Handlers.Friendships.GetFriends
 
             AccessRules.RequireCurrentUserIsOwnerOrAdminWhenProfileIsPrivate(_currentUser, userFromDb.Id, userFromDb.IsPrivate);
 
-            bool canSeePrivateFriends = _currentUser.UserId == userId || _currentUser.IsAdmin;
+            bool canSeePrivateFriends = _currentUser.UserId == userId || _currentUser.IsSystemAdmin;
             List<FriendDTO> friendsFromDb = await unitOfWork.Friendships.GetFriendsAsync(userId, _currentUser.UserId, canSeePrivateFriends);
 
             List<GetFriendsResponse> response = friendsFromDb.Select(friend => new GetFriendsResponse

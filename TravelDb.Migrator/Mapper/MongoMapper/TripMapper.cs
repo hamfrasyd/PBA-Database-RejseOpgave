@@ -1,4 +1,4 @@
-﻿using MongoDB.Bson;
+using MongoDB.Bson;
 using TravelDb.Migrator.Models;
 using static TravelDb.Migrator.Mapper.MongoMapper.SqlMapping;
 
@@ -31,9 +31,11 @@ public static class TripMapper
             // Finder rejsens destinationer og tilføjer byoplysninger.
             var destinations = stops
                 .Where(s => Id(s, "Trip_Id") == tripId)
+                .OrderBy(s => Convert.ToInt32(s["Position"]))
                 .Select(s => new BsonDocument
                 {
-                    ["city"] = CityMapper.MapEmbedded(snapshot, Id(s, "City_Id"))
+                    ["city"] = CityMapper.MapEmbedded(snapshot, Id(s, "City_Id")),
+                    ["position"] = Value(s, "Position")
                 });
 
             // Finder de brugere, der deltager i rejsen.
@@ -41,7 +43,8 @@ public static class TripMapper
                 .Where(p => Id(p, "Trip_Id") == tripId)
                 .Select(p => new BsonDocument
                 {
-                    ["userId"] = Id(p, "User_Id")
+                    ["userId"] = Id(p, "User_Id"),
+                    ["role"] = Value(p, "Role")
                 });
 
             // Finder de grupper, der er tilknyttet rejsen.
@@ -65,6 +68,8 @@ public static class TripMapper
                     ["reviewId"] = Id(r),
                     ["rating"] = Value(r, "Stars"),
                     ["content"] = Value(r, "Content"),
+                    ["createdAt"] = Value(r, "CreatedAt"),
+                    ["updatedAt"] = Value(r, "UpdatedAt"),
                     ["user"] = UserMapper.MapReference(snapshot, Id(r, "User_Id"))
                 });
 
@@ -74,7 +79,9 @@ public static class TripMapper
                 ["_id"] = tripId,
                 ["startDate"] = Value(trip, "StartDate"),
                 ["endDate"] = Value(trip, "EndDate"),
-                ["isCompleted"] = Value(trip, "IsCompleted"),
+                ["status"] = Value(trip, "Status"),
+                ["title"] = Value(trip, "Title"),
+                ["isPrivate"] = Value(trip, "IsPrivate"),
                 ["experienceNotes"] = Value(trip, "ExperienceNotes"),
                 ["planNotes"] = Value(trip, "PlanNotes"),
                 ["destinations"] = Array(destinations),

@@ -1,4 +1,4 @@
-﻿
+
 using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.DTOs.Reviews;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
@@ -22,6 +22,7 @@ namespace TravelApp.BusinessLogic.Handlers.Reviews.UpdateReview
         /// <summary>Updates an existing review.</summary>
         public async Task UpdateReviewAsync(int reviewId, UpdateReviewRequest request)
         {
+            TravelApp.BusinessLogic.Handlers.Reviews.ReviewRules.Validate(request.Stars, request.Content);
             await using IUnitOfWork unitOfWork = _unitOfWorkFactory.Create();
 
             int? authorId = await unitOfWork.Reviews.GetReviewAuthorIdAsync(reviewId);
@@ -31,17 +32,20 @@ namespace TravelApp.BusinessLogic.Handlers.Reviews.UpdateReview
                 throw new TravelAppNotFoundException($"Review {reviewId} was not found.");
             }
 
-            if (authorId != _currentUser.UserId)
+            bool callerCanUpdateReview = authorId == _currentUser.UserId || _currentUser.IsSystemAdmin;
+            if (callerCanUpdateReview is false)
             {
                 throw new TravelAppForbiddenException("You cannot update this review.");
             }
 
-            if (request.Content is null && request.Stars is null)
+            bool noFieldWasProvided = request.Content is null && request.Stars is null;
+            if (noFieldWasProvided)
             {
                 throw new TravelAppValidationException("At least one field must be provided.");
             }
 
-            if (request.Content is not null && string.IsNullOrWhiteSpace(request.Content))
+            bool contentIsPresentButEmpty = request.Content is not null && string.IsNullOrWhiteSpace(request.Content);
+            if (contentIsPresentButEmpty)
             {
                 throw new TravelAppValidationException("Review content cannot be empty.");
             }

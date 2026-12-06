@@ -1,4 +1,4 @@
-﻿/// <summary>Represents the response returned after sending an invitation.</summary>
+/// <summary>Represents the response returned after sending an invitation.</summary>
 public class SendInvitationResponse
 {
     /// <summary>Gets or sets the identifier of the sent invitation.</summary>
@@ -10,4 +10,5 @@ public class SendInvitationResponse
 
     /// <summary>Gets or sets when the invitation was sent.</summary>
     public DateTime SendDate { get; set; }
+        public DateTime ExpiresAt { get; set; }
 }

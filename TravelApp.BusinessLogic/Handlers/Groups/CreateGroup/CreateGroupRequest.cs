@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
@@ -13,5 +13,6 @@ namespace TravelApp.BusinessLogic.Handlers.Groups.CreateGroup
         public string Name { get; set; } = string.Empty;
         ///<summary>An optional description of the travel group to be created.</summary>
         public string? Description { get; set; }
+        public bool IsPrivate { get; set; }
     }
 }

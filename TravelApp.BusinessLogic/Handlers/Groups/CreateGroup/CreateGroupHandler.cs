@@ -1,3 +1,6 @@
+using TravelApp.BusinessLogic.Auth;
+using TravelApp.BusinessLogic.Handlers.Groups;
+using TravelApp.BusinessLogic.Models.Groups;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -12,18 +15,21 @@ namespace TravelApp.BusinessLogic.Handlers.Groups.CreateGroup
     public class CreateGroupHandler
     {
         private readonly IUnitOfWorkFactory _unitOfWorkFactory;
+        private readonly ICurrentUser _currentUser;
 
         /// <summary>Initializes a new CreateGroupHandler instance.</summary>
-        public CreateGroupHandler(IUnitOfWorkFactory unitOfWorkFactory)
+        public CreateGroupHandler(IUnitOfWorkFactory unitOfWorkFactory, ICurrentUser currentUser)
         {
             _unitOfWorkFactory = unitOfWorkFactory;
+            _currentUser = currentUser;
         }
 
         /// <summary>Creates group.</summary>
         /// <exception cref="TravelAppValidationException">Thrown when the description is empty.</exception>
         public async Task<CreateGroupResponse> CreateGroupAsync(CreateGroupRequest request)
         {
-            if (request.Description is not null && string.IsNullOrWhiteSpace(request.Description))
+            bool descriptionIsPresentButEmpty = request.Description is not null && string.IsNullOrWhiteSpace(request.Description);
+            if (descriptionIsPresentButEmpty)
             {
                 throw new TravelAppValidationException("Group description cannot be empty.");
             }
@@ -33,12 +39,15 @@ namespace TravelApp.BusinessLogic.Handlers.Groups.CreateGroup
             TravelGroup group = await unitOfWork.Groups.CreateGroupAsync(new TravelGroupDTO
             {
                 Name = request.Name.Trim(),
-                Description = request.Description?.Trim()
-            });
+                Description = request.Description?.Trim(),
+                IsPrivate = request.IsPrivate
+            }, _currentUser.UserId);
 
             await unitOfWork.CommitAsync();
 
-            return new CreateGroupResponse { Id = group.Id, Name = group.Name, Description = group.Description };
+            CreateGroupResponse response = new CreateGroupResponse { Id = group.Id, Name = group.Name, Description = group.Description };
+
+            return response;
         }
     }
 }

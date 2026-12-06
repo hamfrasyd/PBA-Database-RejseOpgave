@@ -16,7 +16,7 @@ public static class ActivityMapper
     {
         var activity = Find(snapshot, "Activity", activityId);
 
-        return new BsonDocument
+        BsonDocument activityDocument = new BsonDocument
         {
             ["activityId"] = activityId,
             ["name"] = Value(activity, "Name"),
@@ -26,6 +26,8 @@ public static class ActivityMapper
                 ["city"] = CityMapper.MapEmbedded(snapshot, Id(activity, "City_Id"))
             }
         };
+
+        return activityDocument;
     }
 
     /// <summary>Creates one document for each activity.</summary>

@@ -1,4 +1,6 @@
-﻿
+using TravelApp.BusinessLogic.Models.Trips;
+using TravelApp.BusinessLogic.Handlers.Invitations;
+
 using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.DTOs.Trips;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
@@ -43,29 +45,31 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.SendInvitation
             DateTime todayUtc = DateTime.UtcNow.Date;
             // A trip without a start date can still receive invitations.
             // If a start date exists, the trip must not have started.
-            if (trip.StartDate.HasValue && trip.StartDate.Value.Date <= todayUtc)
+            bool tripHasAlreadyStarted = trip.Status != TripStatus.Planned || (trip.StartDate.HasValue && trip.StartDate.Value.Date <= todayUtc);
+            if (tripHasAlreadyStarted)
             {
                 throw new TravelAppConflictException("You cannot invite users to a trip that has started.");
             }
 
             // Check that the sender may invite participants.
             TripAccessInfoDTO? senderAccess = await unitOfWork.Trips.GetAccessInfoAsync(tripId, senderId);
-            bool senderIsParticipant = senderAccess?.IsParticipant == true;
-            if (!senderIsParticipant && !_currentUser.IsAdmin)
+            bool senderIsParticipant = senderAccess?.IsOwner is true || senderAccess?.IsTripAdmin is true;
+            bool callerCanInvite = senderIsParticipant || _currentUser.IsSystemAdmin;
+            if (callerCanInvite is false)
             {
                 throw new TravelAppForbiddenException("You cannot invite users to this trip.");
             }
 
             // Check that the receiver exists.
             bool receiverExists = await unitOfWork.Users.UserExistsAsync(receiverId);
-            if (!receiverExists)
+            if (receiverExists is false)
             {
                 throw new TravelAppNotFoundException($"User with ID {receiverId} was not found.");
             }
 
             // Check that the receiver is not already participating.
             TripAccessInfoDTO? receiverAccess = await unitOfWork.Trips.GetAccessInfoAsync(tripId, receiverId);
-            bool receiverIsParticipant = receiverAccess?.IsParticipant == true;
+            bool receiverIsParticipant = receiverAccess?.IsParticipant is true;
             if (receiverIsParticipant)
             {
                 throw new TravelAppConflictException("The user is already a participant in this trip.");
@@ -82,21 +86,24 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.SendInvitation
             Invite invite = new Invite
             {
                 SendDate = DateTime.UtcNow,
-                IsAccepted = null
+                Status = InvitationStatus.Pending,
+                ExpiresAt = InvitationRules.GetExpiry(DateTime.UtcNow, trip.StartDate)
             };
 
-            await unitOfWork.Invitations.SendInviteAsync(invite, tripId, senderId,
-                receiverId);
+            await unitOfWork.Invitations.SendInviteAsync(invite, tripId, senderId, receiverId);
 
             await unitOfWork.CommitAsync();
 
-            return new SendInvitationResponse
+            SendInvitationResponse response = new SendInvitationResponse
             {
                 Id = invite.Id,
                 TripId = tripId,
                 ReceiverId = receiverId,
+                ExpiresAt = invite.ExpiresAt,
                 SendDate = invite.SendDate
             };
+
+            return response;
         }
     }
 }

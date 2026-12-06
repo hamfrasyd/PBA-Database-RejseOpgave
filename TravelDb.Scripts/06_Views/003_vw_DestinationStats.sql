@@ -1,4 +1,4 @@
-﻿-- Viser statistik for hver by med rejser, aktiviteter og anmeldelser.
+-- Viser statistik for hver by med rejser, aktiviteter og anmeldelser.
 -- Test: SELECT * FROM dbo.vw_DestinationStats;
 
 CREATE OR ALTER VIEW dbo.vw_DestinationStats
@@ -43,7 +43,7 @@ JOIN dbo.Continent AS Continent
 OUTER APPLY (
     SELECT
         COUNT(*) AS TripCount,
-        COUNT(CASE WHEN Trip.IsCompleted = 1 THEN 1 END) AS CompletedTripCount
+        COUNT(CASE WHEN Trip.Status = 2 THEN 1 END) AS CompletedTripCount
     FROM dbo.TripStop AS TripStop
     JOIN dbo.Trip AS Trip
         ON Trip.Id = TripStop.Trip_Id

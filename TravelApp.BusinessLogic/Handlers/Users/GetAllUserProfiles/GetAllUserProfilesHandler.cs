@@ -28,7 +28,8 @@ namespace TravelApp.BusinessLogic.Handlers.Users.GetAllUserProfiles
         /// <exception cref="TravelAppValidationException">Thrown when the search text is empty.</exception>
         public async Task<List<UserProfileResponse>> GetAllUserProfilesAsync(GetAllUserProfilesRequest request)
         {
-            if (request.Search is not null && string.IsNullOrWhiteSpace(request.Search))
+            bool searchTextIsPresentButEmpty = request.Search is not null && string.IsNullOrWhiteSpace(request.Search);
+            if (searchTextIsPresentButEmpty)
             {
                 throw new TravelAppValidationException("User search cannot be empty.");
             }
@@ -40,7 +41,7 @@ namespace TravelApp.BusinessLogic.Handlers.Users.GetAllUserProfiles
                 Search = request.Search?.Trim(),
                 Descending = request.Descending,
                 CurrentUserId = _currentUser.UserId,
-                IncludePrivateProfiles = _currentUser.IsAdmin
+                IncludePrivateProfiles = _currentUser.IsSystemAdmin
             };
 
             List<UserProfileView> userProfiles = await unitOfWork.Users.GetProfilesAsync(userSearchProfileDTO);

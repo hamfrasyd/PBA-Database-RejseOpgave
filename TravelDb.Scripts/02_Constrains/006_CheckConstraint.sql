@@ -1,4 +1,4 @@
-﻿-- Hvis begge datoer findes, må slutdatoen ikke være før startdatoen.
+-- Hvis begge datoer findes, må slutdatoen ikke være før startdatoen.
 ALTER TABLE dbo.Trip
 ADD CONSTRAINT CK_Trip_DateRange
 CHECK (StartDate IS NULL OR EndDate IS NULL OR EndDate >= StartDate);
@@ -20,7 +20,7 @@ CHECK (Sender_Id <> Receiver_Id);
 
 ALTER TABLE dbo.UserAccount
 ADD CONSTRAINT CK_UserAccount_Role
-CHECK (Role IN (N'User', N'Admin'));
+CHECK (Role IN (N'User', N'SystemAdmin'));
 
 -- Tillader kun 'INSERT', 'UPDATE', og 'DELETE'.
 ALTER TABLE dbo.ReviewAudit

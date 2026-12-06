@@ -1,4 +1,6 @@
-﻿using TravelApp.BusinessLogic.DTOs.Locations;
+using TravelApp.BusinessLogic.DTOs.Pagination;
+using TravelApp.BusinessLogic.DTOs.ExternalLocations;
+using TravelApp.BusinessLogic.DTOs.Locations;
 using TravelApp.BusinessLogic.Models.Locations;
 
 namespace TravelApp.BusinessLogic.Interfaces
@@ -13,6 +15,8 @@ namespace TravelApp.BusinessLogic.Interfaces
         /// <param name="countryId">The country identifier.</param>
         /// <returns>A task that completes when the city is staged. The generated identifier is available on <paramref name="city"/> after the unit of work commits.</returns>
         Task CreateCityAsync(City city, int countryId);
+        Task<City> FindOrCreateCityAsync(ImportedCityDTO location);
+        Task<City?> FindExternalCityAsync(int externalCityId);
 
         #endregion
 
@@ -21,7 +25,7 @@ namespace TravelApp.BusinessLogic.Interfaces
         /// <summary>Retrieves cities with optional filtering and sorting.</summary>
         /// <param name="filter">The filter and sort options.</param>
         /// <returns>The matching cities.</returns>
-        Task<List<CityDTO>> GetCitiesAsync(GetCitiesFilterDTO filter);
+        Task<PagedResultDTO<CityDTO>> GetCitiesAsync(GetCitiesFilterDTO filter);
 
         /// <summary>Retrieves countries, optionally filtered by continent.</summary>
         /// <param name="continentId">The continent identifier to filter by, or null for all continents.</param>

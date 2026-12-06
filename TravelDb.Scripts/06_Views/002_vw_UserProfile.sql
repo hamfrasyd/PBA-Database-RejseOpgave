@@ -1,4 +1,4 @@
-﻿-- Viser brugerprofiler med bopæl, alder, rejser og aktivitet.
+-- Viser brugerprofiler med bopæl, alder, rejser og aktivitet.
 -- Test: SELECT * FROM dbo.vw_UserProfile;
 
 CREATE OR ALTER VIEW dbo.vw_UserProfile
@@ -64,8 +64,8 @@ CROSS APPLY (
 
 OUTER APPLY (
     SELECT
-        COUNT(CASE WHEN Trip.IsCompleted = 1 THEN 1 END) AS CompletedTrips,
-        COUNT(CASE WHEN Trip.IsCompleted = 0 THEN 1 END) AS PlannedTrips
+        COUNT(CASE WHEN Trip.Status = 2 THEN 1 END) AS CompletedTrips,
+        COUNT(CASE WHEN Trip.Status = 0 THEN 1 END) AS PlannedTrips
     FROM dbo.TripParticipant AS Participant
     JOIN dbo.Trip AS Trip
         ON Trip.Id = Participant.Trip_Id

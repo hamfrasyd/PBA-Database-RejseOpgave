@@ -34,6 +34,7 @@ namespace TravelApp.BusinessLogic.Interfaces
 
         /// <summary>Provides access to the invitations repository.</summary>
         public IInvitationRepository Invitations { get; }
+        ISocialRequestRepository SocialRequests { get; }
 
         /// <summary>Saves pending changes and commits the transaction.</summary>
         /// <returns>A task that completes when the changes are saved.</returns>

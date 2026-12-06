@@ -1,5 +1,6 @@
 using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
+using TravelApp.BusinessLogic.Handlers.Invitations;
 using TravelApp.BusinessLogic.Interfaces;
 using TravelApp.BusinessLogic.Models.Friendships;
 
@@ -47,21 +48,10 @@ namespace TravelApp.BusinessLogic.Handlers.Friendships.AddFriend
                 throw new TravelAppConflictException("These users are already friends.");
             }
 
-            Friendship friendship = new Friendship
-            {
-                StartDate = DateTime.UtcNow
-            };
-
-            await unitOfWork.Friendships.AddAsync(friendship, currentUserId, friendUserId);
+            var requestHandler = new SocialRequestsHandler(_unitOfWorkFactory, _currentUser);
+            var request = await requestHandler.StageAsync(unitOfWork, friendUserId, null);
             await unitOfWork.CommitAsync();
-
-            AddFriendResponse response = new AddFriendResponse
-            {
-                Id = friendship.Id,
-                UserId = currentUserId,
-                FriendUserId = friendUserId,
-                StartDate = friendship.StartDate
-            };
+            AddFriendResponse response = new AddFriendResponse { Id = request.Id, UserId = currentUserId, FriendUserId = friendUserId, StartDate = request.CreatedAt };
 
             return response;
         }

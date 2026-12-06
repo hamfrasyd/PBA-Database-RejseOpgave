@@ -1,4 +1,4 @@
-﻿
+
 using MongoDB.Bson;
 using TravelDb.Migrator.Models;
 using static TravelDb.Migrator.Mapper.MongoMapper.SqlMapping;
@@ -17,12 +17,14 @@ public static class UserMapper
     {
         var user = Find(snapshot, "User", userId);
 
-        return new BsonDocument
+        BsonDocument userReference = new BsonDocument
         {
             ["userId"] = userId,
             ["firstName"] = Value(user, "FirstName"),
             ["lastName"] = Value(user, "LastName")
         };
+
+        return userReference;
     }
 
     /// <summary>Creates one document for each user, including friends, posts, and invites.</summary>
@@ -54,12 +56,14 @@ public static class UserMapper
                     var friendId = Id(f, "UserA_Id") == userId
                         ? Id(f, "UserB_Id") : Id(f, "UserA_Id");
 
-                    return new BsonDocument
+                    BsonDocument friendship = new BsonDocument
                     {
                         ["_id"] = Id(f),
                         ["startDate"] = Value(f, "StartDate"),
                         ["friend"] = MapReference(snapshot, friendId)
                     };
+
+                    return friendship;
                 });
 
             // Finder alle opslag, som brugeren har oprettet.
@@ -79,13 +83,15 @@ public static class UserMapper
                     var achievementId = Id(e, "Achievement_Id");
                     var achievement = Find(snapshot, "Achievement", achievementId);
 
-                    return new BsonDocument
+                    BsonDocument earnedAchievement = new BsonDocument
                     {
                         ["achievementId"] = achievementId,
                         ["name"] = Value(achievement, "Name"),
                         ["description"] = Value(achievement, "Description"),
                         ["earnedAt"] = Value(e, "EarnedAt")
                     };
+
+                    return earnedAchievement;
                 })
                 .ToList();
 
@@ -100,8 +106,8 @@ public static class UserMapper
                 .Select(i => MapInvite(snapshot, i, received: true));
 
             // Finder brugerens by, hvis der er registreret en.
-            BsonValue city = user["City_Id"] == null
-                ? BsonNull.Value : CityMapper.MapEmbedded(snapshot, Id(user, "City_Id"));
+            bool userHasNoCity = user["City_Id"] is null;
+            BsonValue city = userHasNoCity ? BsonNull.Value : CityMapper.MapEmbedded(snapshot, Id(user, "City_Id"));
 
             // Samler brugerens oplysninger i ét MongoDB-dokument.
             documents.Add(new BsonDocument
@@ -156,7 +162,9 @@ public static class UserMapper
         var document = new BsonDocument
         {
             ["_id"] = Id(invite),
-            ["isAccepted"] = Value(invite, "IsAccepted"),
+            ["status"] = Value(invite, "Status"),
+            ["expiresAt"] = Value(invite, "ExpiresAt"),
+            ["respondedAt"] = Value(invite, "RespondedAt"),
             ["sendDate"] = Value(invite, "SendDate"),
             ["trip"] = tripDocument
         };

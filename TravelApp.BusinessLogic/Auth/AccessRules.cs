@@ -16,10 +16,8 @@ namespace TravelApp.BusinessLogic.Auth
         /// <exception cref="TravelAppForbiddenException">Thrown when the current user is neither the owner nor an administrator.</exception>
         public static void RequireCurrentUserIsOwnerOrAdmin(ICurrentUser currentUser, int ownerId)
         {
-            bool currentUserIsAdmin = currentUser.IsAdmin;
-            bool currentUserIsNotOwner = currentUser.UserId != ownerId;
-
-            if (currentUserIsNotOwner && currentUserIsAdmin is false)
+            bool callerIsOwnerOrAdmin = currentUser.UserId == ownerId || currentUser.IsSystemAdmin;
+            if (callerIsOwnerOrAdmin is false)
             {
                 throw new TravelAppForbiddenException("Access denied. Only the owner or an administrator can access this resource.");
             }
@@ -30,11 +28,11 @@ namespace TravelApp.BusinessLogic.Auth
         /// </summary>
         /// <param name="currentUser">The current logged-in user.</param>
         /// <exception cref="TravelAppForbiddenException">Thrown when the current user is not an administrator.</exception>
-        public static void RequireCurrentUserIsAdmin(ICurrentUser currentUser)
+        public static void RequireCurrentUserIsSystemAdmin(ICurrentUser currentUser)
         {
-            bool currentUserIsAdmin = currentUser.IsAdmin;
+            bool currentUserIsSystemAdmin = currentUser.IsSystemAdmin;
 
-            if (currentUserIsAdmin is false)
+            if (currentUserIsSystemAdmin is false)
             {
                 throw new TravelAppForbiddenException("This operation requires an administrator account.");
             }
@@ -49,11 +47,8 @@ namespace TravelApp.BusinessLogic.Auth
         /// <exception cref="TravelAppForbiddenException">Thrown when a private resource is accessed by someone who is neither the owner nor an administrator.</exception>
         public static void RequireCurrentUserIsOwnerOrAdminWhenProfileIsPrivate(ICurrentUser currentUser, int ownerId, bool isPrivate)
         {
-            bool resourceIsPrivate = isPrivate;
-            bool currentUserIsAdmin = currentUser.IsAdmin;
-            bool currentUserIsNotOwner = currentUser.UserId != ownerId;
-
-            if (resourceIsPrivate && currentUserIsNotOwner && currentUserIsAdmin is false)
+            bool callerCanViewResource = isPrivate is false || currentUser.UserId == ownerId || currentUser.IsSystemAdmin;
+            if (callerCanViewResource is false)
             {
                 throw new TravelAppForbiddenException("Access denied. This resource is private.");
             }
@@ -66,8 +61,8 @@ namespace TravelApp.BusinessLogic.Auth
         /// <exception cref="TravelAppForbiddenException">Thrown when the user is not part of the friendship.</exception>
         public static void RequireCurrentUserIsFriendOrAdmin(ICurrentUser currentUser, int firstUserId, int secondUserId)
         {
-            bool currentUserIsFriend = currentUser.UserId == firstUserId || currentUser.UserId == secondUserId;
-            if (currentUserIsFriend is false && currentUser.IsAdmin is false)
+            bool callerIsFriendOrAdmin = currentUser.UserId == firstUserId || currentUser.UserId == secondUserId || currentUser.IsSystemAdmin;
+            if (callerIsFriendOrAdmin is false)
             {
                 throw new TravelAppForbiddenException("Only members of this friendship or an administrator can access it.");
             }
@@ -79,7 +74,8 @@ namespace TravelApp.BusinessLogic.Auth
         /// <exception cref="TravelAppForbiddenException">Thrown when the user cannot invite anyone to the trip.</exception>
         public static void RequireCurrentUserIsTripParticipantOrAdmin(ICurrentUser currentUser, bool isTripParticipant)
         {
-            if (isTripParticipant is false && currentUser.IsAdmin is false)
+            bool callerCanSendInvitations = isTripParticipant || currentUser.IsSystemAdmin;
+            if (callerCanSendInvitations is false)
             {
                 throw new TravelAppForbiddenException("Only trip participants or an administrator can send invitations.");
             }
@@ -92,8 +88,8 @@ namespace TravelApp.BusinessLogic.Auth
         /// <exception cref="TravelAppForbiddenException">Thrown when the user is not allowed to view the invitation.</exception>
         public static void RequireCurrentUserIsInvitationParticipantOrAdmin(ICurrentUser currentUser, int senderId, int receiverId)
         {
-            bool isInvolvedUser = currentUser.UserId == senderId || currentUser.UserId == receiverId;
-            if (isInvolvedUser is false && currentUser.IsAdmin is false)
+            bool callerCanViewInvitation = currentUser.UserId == senderId || currentUser.UserId == receiverId || currentUser.IsSystemAdmin;
+            if (callerCanViewInvitation is false)
             {
                 throw new TravelAppForbiddenException("Only the invitation sender, receiver or an administrator can view it.");
             }
@@ -117,7 +113,8 @@ namespace TravelApp.BusinessLogic.Auth
         /// <exception cref="TravelAppForbiddenException">Thrown when the user cannot cancel the invitation.</exception>
         public static void RequireCurrentUserIsInvitationSenderOrAdmin(ICurrentUser currentUser, int senderId)
         {
-            if (currentUser.UserId != senderId && currentUser.IsAdmin is false)
+            bool callerCanCancelInvitation = currentUser.UserId == senderId || currentUser.IsSystemAdmin;
+            if (callerCanCancelInvitation is false)
             {
                 throw new TravelAppForbiddenException("Only the invitation sender or an administrator can cancel it.");
             }

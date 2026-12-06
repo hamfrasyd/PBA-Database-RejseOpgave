@@ -1,4 +1,4 @@
-﻿using Neo4j.Driver;
+using Neo4j.Driver;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using TravelDb.Migrator.Models;
@@ -16,15 +16,20 @@ public static class Neo4jNodeMapper
         foreach (var (tableName, rows) in snapshot.Tables)
         {
             if (rows.Count == 0)
+            {
                 continue;
+            }
 
             // Relationstabeller uden Id springes over.
-            if (!rows[0].ContainsKey("Id"))
+            bool tableHasNoId = rows[0].ContainsKey("Id") is false && tableName != "dbo.UserAccount";
+            if (tableHasNoId)
+            {
                 continue;
+            }
 
             string label = tableName.Split('.')[^1];
 
-            if (!Regex.IsMatch(label, @"^[A-Za-z_][A-Za-z0-9_]*$"))
+            if (Regex.IsMatch(label, @"^[A-Za-z_][A-Za-z0-9_]*$") is false)
             {
                 throw new InvalidOperationException($"Ugyldigt Neo4j-label: {label}");
             }
@@ -47,7 +52,7 @@ public static class Neo4jNodeMapper
 
                     foreach (var (column, value) in row)
                     {
-                        if (value != null)
+                        if (value is not null)
                         {
                             properties[column] =
                                 ConvertValue(value);
@@ -55,7 +60,7 @@ public static class Neo4jNodeMapper
                     }
 
                     long id = Convert.ToInt64(
-                        row["Id"],
+                        row[label == "UserAccount" ? "TravelUserId" : "Id"],
                         CultureInfo.InvariantCulture);
 
                     properties["id"] = id;
@@ -81,20 +86,38 @@ public static class Neo4jNodeMapper
     /// <returns>A text, number, or other simple value Neo4j accepts.</returns>
     private static object ConvertValue(object value)
     {
-        return value switch
+        object convertedValue;
+        switch (value)
         {
-            DateTime date => date.ToString("O"),
-            DateTimeOffset date => date.ToString("O"),
+            case DateTime date:
+                convertedValue = date.ToString("O");
+                break;
 
-            decimal number => number.ToString(CultureInfo.InvariantCulture),
+            case DateTimeOffset date:
+                convertedValue = date.ToString("O");
+                break;
 
-            Guid guid => guid.ToString(),
+            case decimal number:
+                convertedValue = number.ToString(CultureInfo.InvariantCulture);
+                break;
 
-            byte[] bytes => Convert.ToBase64String(bytes),
+            case Guid guid:
+                convertedValue = guid.ToString();
+                break;
 
-            TimeSpan time => time.ToString(),
+            case byte[] bytes:
+                convertedValue = Convert.ToBase64String(bytes);
+                break;
 
-            _ => value
-        };
+            case TimeSpan time:
+                convertedValue = time.ToString();
+                break;
+
+            default:
+                convertedValue = value;
+                break;
+        }
+
+        return convertedValue;
     }
 }

@@ -5,6 +5,7 @@ namespace TravelApp.BusinessLogic.Models.Trips
     /// <summary>Links a city stop to a trip.</summary>
     public class TripStop
     {
+        public int Position { get; set; }
         // Fields
         private Trip? _trip;
         private City? _city;

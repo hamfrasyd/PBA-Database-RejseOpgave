@@ -3,6 +3,7 @@ namespace TravelApp.BusinessLogic.Models.Locations
     /// <summary>Represents a country on a continent.</summary>
     public class Country
     {
+        public string? Alpha2Code { get; set; }
         // Fields
         private int _id;
         private string _name;

@@ -1,4 +1,4 @@
-﻿
+
 using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.DTOs.Trips;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
@@ -46,6 +46,10 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.TripCity
                 throw new TravelAppConflictException("City is already part of the trip.");
             }
 
+            if (relations.CityIds.Count >= 100)
+            {
+                throw new TravelAppConflictException("A trip can contain at most 100 destinations.");
+            }
             await unitOfWork.Trips.AddCityToTripAsync(tripId, cityId);
 
             await unitOfWork.CommitAsync();
@@ -65,7 +69,7 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.TripCity
             }
 
             bool exists = relations.CityIds.Contains(cityId);
-            if (!exists)
+            if (exists is false)
             {
                 throw new TravelAppNotFoundException("City is not part of the trip.");
             }
@@ -76,6 +80,10 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.TripCity
                 throw new TravelAppConflictException("Remove the city's activities first.");
             }
 
+            if (relations.CityIds.Count <= 1)
+            {
+                throw new TravelAppConflictException("A trip must contain at least one destination.");
+            }
             await unitOfWork.Trips.RemoveCityFromTripAsync(tripId, cityId);
 
             await unitOfWork.CommitAsync();

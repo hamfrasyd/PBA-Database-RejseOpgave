@@ -9,6 +9,8 @@ namespace TravelApp.DataAccess.Auth
     /// <summary>Verifies user login credentials against accounts stored in SQL.</summary>
     public sealed class SqlLoginAccountVerifier : ILoginAccountVerifier
     {
+        private static readonly UserAccount DummyAccount = new UserAccount();
+        private static readonly string DummyHash = new PasswordHasher<UserAccount>().HashPassword(DummyAccount, Guid.NewGuid().ToString());
         private readonly AccountsDbContext _context;
         private readonly IPasswordHasher<UserAccount> _passwordHasher;
 
@@ -35,12 +37,20 @@ namespace TravelApp.DataAccess.Auth
 
             UserAccount? account = await _context.UserAccounts.AsNoTracking().SingleOrDefaultAsync(item => item.NormalizedUserName == normalizedUserName && item.IsActive);
 
-            if (account is null || _passwordHasher.VerifyHashedPassword(account, account.PasswordHash, password) == PasswordVerificationResult.Failed)
+            if (account is null)
+            {
+                _passwordHasher.VerifyHashedPassword(DummyAccount, DummyHash, password);
+                return null;
+            }
+
+            if (_passwordHasher.VerifyHashedPassword(account, account.PasswordHash, password) == PasswordVerificationResult.Failed)
             {
                 return null;
             }
 
-            return new VerifiedLoginAccount(account.TravelUserId.ToString(CultureInfo.InvariantCulture), account.TravelUserId, [account.Role]);
+            VerifiedLoginAccount verifiedAccount = new VerifiedLoginAccount(account.TravelUserId.ToString(CultureInfo.InvariantCulture), account.TravelUserId, [account.Role]);
+
+            return verifiedAccount;
         }
     }
 }

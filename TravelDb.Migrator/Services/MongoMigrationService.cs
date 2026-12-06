@@ -50,14 +50,15 @@ public class MongoMigrationService
     // Kontrollerer at alle dokumenter har et unikt _id.
     private static void ValidateIds(List<BsonDocument> documents, string collectionName)
     {
-        if (documents.Any(d => !d.Contains("_id")))
+        if (documents.Any(document => document.Contains("_id") is false))
         {
             throw new InvalidOperationException($"Et dokument i {collectionName} mangler _id.");
         }
 
         var ids = documents.Select(d => d["_id"]).ToList();
 
-        if (ids.Distinct().Count() != ids.Count)
+        bool idsAreUnique = ids.Distinct().Count() == ids.Count;
+        if (idsAreUnique is false)
         {
             throw new InvalidOperationException($"Dublerede ID'er i {collectionName}.");
         }
@@ -96,10 +97,7 @@ public class MongoMigrationService
     /// <returns>A task that finishes when the check is done.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the number of saved documents does not match.</exception>
     // Kontrollerer at alle dokumenter findes efter migreringen.
-    private static async Task ValidateMigrationAsync(
-        IMongoCollection<BsonDocument> collection,
-        List<BsonDocument> documents,
-        string collectionName)
+    private static async Task ValidateMigrationAsync(IMongoCollection<BsonDocument> collection, List<BsonDocument> documents, string collectionName)
     {
         var ids = documents.Select(d => d["_id"]).ToList();
         long migratedCount = 0;

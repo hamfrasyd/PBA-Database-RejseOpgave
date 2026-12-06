@@ -1,4 +1,5 @@
-﻿using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
+using TravelApp.BusinessLogic.Auth;
+using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Interfaces;
 using TravelApp.BusinessLogic.Models.Posts;
 
@@ -8,10 +9,12 @@ namespace TravelApp.BusinessLogic.Handlers.Posts.GetPost
     public class GetPostHandler
     {
         private readonly IUnitOfWorkFactory _unitOfWorkFactory;
+        private readonly ICurrentUser _currentUser;
         /// <summary>Initializes a new GetPostHandler instance.</summary>
-        public GetPostHandler(IUnitOfWorkFactory unitOfWorkFactory)
+        public GetPostHandler(IUnitOfWorkFactory unitOfWorkFactory, ICurrentUser currentUser)
         {
             _unitOfWorkFactory = unitOfWorkFactory;
+            _currentUser = currentUser;
         }
 
         /// <summary>Retrieves post.</summary>
@@ -31,6 +34,10 @@ namespace TravelApp.BusinessLogic.Handlers.Posts.GetPost
                 throw new TravelAppNotFoundException($"User for post {id} was not found.");
             }
 
+            if (postFromDb.User.IsPrivate)
+            {
+                AccessRules.RequireCurrentUserIsOwnerOrAdminWhenProfileIsPrivate(_currentUser, postFromDb.User.Id, true);
+            }
             GetPostResponse response = new GetPostResponse
             {
                 Id = postFromDb.Id,

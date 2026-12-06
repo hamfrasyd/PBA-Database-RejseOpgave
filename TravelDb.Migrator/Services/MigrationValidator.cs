@@ -1,4 +1,4 @@
-﻿
+
 using MongoDB.Bson;
 using MongoDB.Driver;
 using TravelDb.Migrator.Models;
@@ -45,14 +45,16 @@ public class MigrationValidator
             ["cities"] = "dbo.City",
             ["activities"] = "dbo.Activity",
             ["groups"] = "dbo.Group",
-            ["achievements"] = "dbo.Achievement"
+            ["achievements"] = "dbo.Achievement",
+            ["accounts"] = "dbo.UserAccount",
+            ["socialRequests"] = "dbo.SocialRequest"
         };
 
         foreach (var (collectionName, tableName) in tables)
         {
             // Finder alle forventede ID'er fra SQL.
             var expectedIds = snapshot.GetRows(tableName)
-                .Select(row => Convert.ToString(row["Id"], CultureInfo.InvariantCulture)!)
+                .Select(row => Convert.ToString(row[tableName == "dbo.UserAccount" ? "TravelUserId" : "Id"], CultureInfo.InvariantCulture)!)
                 .ToHashSet();
 
             // Henter ID'erne fra MongoDB.
@@ -67,7 +69,7 @@ public class MigrationValidator
                 .ToHashSet();
 
             // Stopper hvis MongoDB og SQL ikke har de samme ID'er.
-            if (!expectedIds.SetEquals(actualIds))
+            if (expectedIds.SetEquals(actualIds) is false)
             {
                 throw new InvalidOperationException($"ID-validering fejlede: {collectionName}");
             }
@@ -108,7 +110,7 @@ public class MigrationValidator
                 .ToHashSet();
 
             // Stopper hvis deltagerne ikke stemmer overens.
-            if (!expected.SetEquals(actual))
+            if (expected.SetEquals(actual) is false)
             {
                 throw new InvalidOperationException($"Deltagere stemmer ikke for Trip {tripId}");
             }

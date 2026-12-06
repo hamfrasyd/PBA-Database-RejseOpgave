@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Neo4j.Driver;
 using TravelApp.BusinessLogic.DTOs.Pagination;
 using TravelApp.BusinessLogic.DTOs.Trips;
@@ -25,7 +25,7 @@ namespace TravelApp.DataAccess.SQLRepositories
 
         #region Create
         /// <summary>Creates a new trip for a user.</summary>
-        public async Task CreateTripForUserAsync(Trip trip, int userId)
+        public async Task CreateTripForUserAsync(Trip trip, int userId, List<int> cityIds)
         {
             TravelUser? user = await _context.TravelUserEntities.FindAsync(userId);
             if (user is null)
@@ -34,8 +34,15 @@ namespace TravelApp.DataAccess.SQLRepositories
             }
             trip.TripParticipants.Add(new TripParticipant
             {
-                User = user
+                User = user,
+                Role = TripRole.Owner
             });
+            int position = 1;
+            foreach (int cityId in cityIds)
+            {
+                City city = await _context.CityEntities.FindAsync(cityId) ?? throw new TravelAppNotFoundException($"City {cityId} was not found.");
+                trip.TripStops.Add(new TripStop { City = city, Position = position++ });
+            }
             await _context.TripEntities.AddAsync(trip);
         }
         #endregion
@@ -43,9 +50,10 @@ namespace TravelApp.DataAccess.SQLRepositories
         #region
 
         /// <summary>Retrieves trip summaries for all trips with optional filtering by country, continent and completion status.</summary>
-        public async Task<PagedResultDTO<TripSummaryDTO>> GetAllSummariesAsync(int? countryId, int? continentId, bool? isCompleted, int pageNumber, int pageSize)
+        public async Task<PagedResultDTO<TripSummaryDTO>> GetAllSummariesAsync(int? countryId, int? continentId, TripStatus? status, int pageNumber, int pageSize, int viewerId, bool isSystemAdmin)
         {
-            IQueryable<Trip> trips = _context.TripEntities.AsNoTracking();
+            IQueryable<Trip> trips = _context.TripEntities.AsNoTracking()
+                .Where(trip => isSystemAdmin || trip.TripParticipants.Any(p => p.User!.Id == viewerId) || (trip.IsPrivate == false && trip.TripParticipants.Any(p => p.Role == TripRole.Owner && p.User!.IsPrivate == false)));
 
             if (countryId.HasValue)
             {
@@ -56,9 +64,9 @@ namespace TravelApp.DataAccess.SQLRepositories
             {
                 trips = trips.Where(trip => trip.TripStops.Any(stop => stop.City!.Country!.Continent!.Id == continentId.Value));
             }
-            if (isCompleted.HasValue)
+            if (status.HasValue)
             {
-                trips = trips.Where(trip => trip.IsCompleted == isCompleted.Value);
+                trips = trips.Where(trip => trip.Status == status.Value);
             }
 
             int totalCount = await trips.CountAsync();
@@ -71,11 +79,13 @@ namespace TravelApp.DataAccess.SQLRepositories
                     Id = trip.Id,
                     StartDate = trip.StartDate,
                     EndDate = trip.EndDate,
-                    IsCompleted = trip.IsCompleted,
-                    PlanNotes = trip.PlanNotes,
-                    ExperienceNotes = trip.ExperienceNotes,
+                    Status = trip.Status,
+                    Title = trip.Title,
+                    IsPrivate = trip.IsPrivate,
+                    PlanNotes = isSystemAdmin || trip.TripParticipants.Any(p => p.User!.Id == viewerId) ? trip.PlanNotes : null,
+                    ExperienceNotes = isSystemAdmin || trip.TripParticipants.Any(p => p.User!.Id == viewerId) ? trip.ExperienceNotes : null,
 
-                    Cities = trip.TripStops
+                    Cities = trip.TripStops.OrderBy(stop => stop.Position)
                         .Select(stop => new TripCitySummaryDTO
                         {
                             Id = stop.City!.Id,
@@ -86,33 +96,39 @@ namespace TravelApp.DataAccess.SQLRepositories
                     ActivityCount = trip.TripActivities.Count(),
                     ParticipantCount = trip.TripParticipants.Count(),
 
-                    ReviewCount = trip.IsCompleted 
+                    ReviewCount = trip.Status == TripStatus.Completed 
                     ? _context.ReviewEntities.Count(review => review.Trip!.Id == trip.Id)
                     : 0,
 
-                    AverageStars = trip.IsCompleted
+                    AverageStars = trip.Status == TripStatus.Completed
                     ? _context.ReviewEntities.Where(review => review.Trip!.Id == trip.Id).Average(review => (double?)review.Stars) ?? 0
                     : 0
                 })
                 .AsSplitQuery()
                 .ToListAsync();
 
-            return new PagedResultDTO<TripSummaryDTO>
+            PagedResultDTO<TripSummaryDTO> page = new PagedResultDTO<TripSummaryDTO>
             {
                 Items = items,
                 TotalCount = totalCount,
                 PageNumber = pageNumber,
                 PageSize = pageSize
             };
+
+            return page;
         }
 
         #endregion
         #region Read All for user
         /// <summary>Retrieves trip summaries for a user with optional filtering by country and continent.</summary>
-        public async Task<PagedResultDTO<TripSummaryDTO>> GetSummariesByUserAsync(int userId, int? countryId, int? continentId, int pageNumber, int pageSize)
+        public async Task<PagedResultDTO<TripSummaryDTO>> GetSummariesByUserAsync(int userId, int? countryId, int? continentId, int pageNumber, int pageSize, int viewerId, bool isSystemAdmin, TripStatus? status = null)
         {
             IQueryable<Trip> trips = _context.TripEntities.AsNoTracking()
-                .Where(trip => trip.TripParticipants.Any(participant => participant.User!.Id == userId));
+                .Where(trip => trip.TripParticipants.Any(participant => participant.User!.Id == userId) && (isSystemAdmin || trip.TripParticipants.Any(p => p.User!.Id == viewerId) || (trip.IsPrivate == false && trip.TripParticipants.Any(p => p.Role == TripRole.Owner && p.User!.IsPrivate == false))));
+            if (status.HasValue)
+            {
+                trips = trips.Where(trip => trip.Status == status.Value);
+            }
 
             if (countryId.HasValue)
             {
@@ -135,11 +151,13 @@ namespace TravelApp.DataAccess.SQLRepositories
                 Id = trip.Id,
                 StartDate = trip.StartDate,
                 EndDate = trip.EndDate,
-                IsCompleted = trip.IsCompleted,
-                PlanNotes = trip.PlanNotes,
-                ExperienceNotes = trip.ExperienceNotes,
+                Status = trip.Status,
+                    Title = trip.Title,
+                    IsPrivate = trip.IsPrivate,
+                PlanNotes = isSystemAdmin || trip.TripParticipants.Any(p => p.User!.Id == viewerId) ? trip.PlanNotes : null,
+                ExperienceNotes = isSystemAdmin || trip.TripParticipants.Any(p => p.User!.Id == viewerId) ? trip.ExperienceNotes : null,
 
-                Cities = trip.TripStops
+                Cities = trip.TripStops.OrderBy(stop => stop.Position)
                         .Select(stop => new TripCitySummaryDTO
                         {
                             Id = stop.City!.Id,
@@ -149,23 +167,25 @@ namespace TravelApp.DataAccess.SQLRepositories
 
                 ActivityCount = trip.TripActivities.Count(),
                 ParticipantCount = trip.TripParticipants.Count(),
-                ReviewCount = trip.IsCompleted 
+                ReviewCount = trip.Status == TripStatus.Completed 
                 ? _context.ReviewEntities.Count(review => review.Trip!.Id == trip.Id) : 0,
                 
-                AverageStars = trip.IsCompleted
+                AverageStars = trip.Status == TripStatus.Completed
                 ? _context.ReviewEntities.Where(review => review.Trip!.Id == trip.Id).Average(review => (double?)review.Stars) ?? 0
                 : 0
             })
                 .AsSplitQuery()
                 .ToListAsync();
 
-            return new PagedResultDTO<TripSummaryDTO>
+            PagedResultDTO<TripSummaryDTO> page = new PagedResultDTO<TripSummaryDTO>
             {
                 Items = items,
                 TotalCount = totalCount,
                 PageNumber = pageNumber,
                 PageSize = pageSize
             };
+
+            return page;
         }
         #endregion
 
@@ -183,7 +203,7 @@ namespace TravelApp.DataAccess.SQLRepositories
                 return null;
             }
 
-            List<TripDestinationDTO> cities = trip.TripStops.Select(stop => new TripDestinationDTO
+            List<TripDestinationDTO> cities = trip.TripStops.OrderBy(stop => stop.Position).Select(stop => new TripDestinationDTO
             {
                 Id = stop.City!.Id,
                 City = stop.City.Name,
@@ -197,7 +217,9 @@ namespace TravelApp.DataAccess.SQLRepositories
                 Id = trip.Id,
                 StartDate = trip.StartDate,
                 EndDate = trip.EndDate,
-                IsCompleted = trip.IsCompleted,
+                Status = trip.Status,
+                    Title = trip.Title,
+                    IsPrivate = trip.IsPrivate,
                 PlanNotes = trip.PlanNotes,
                 ExperienceNotes = trip.ExperienceNotes,
                 Cities = cities
@@ -223,9 +245,18 @@ namespace TravelApp.DataAccess.SQLRepositories
             {
                 trip.EndDate = update.EndDate;
             }
-            if (update.IsCompleted is not null)
+            if (update.Title is not null)
             {
-                trip.IsCompleted = update.IsCompleted.Value;
+                trip.Title = update.Title;
+            }
+
+            if (update.IsPrivate.HasValue)
+            {
+                trip.IsPrivate = update.IsPrivate.Value;
+            }
+            if (update.Status is not null)
+            {
+                trip.Status = update.Status.Value;
             }
             if (update.PlanNotes is not null)
             {
@@ -263,7 +294,8 @@ namespace TravelApp.DataAccess.SQLRepositories
             _context.TripStopEntities.Add(new TripStop
             {
                 Trip = trip,
-                City = city
+                City = city,
+                Position = (await _context.TripStopEntities.Where(stop => stop.Trip!.Id == tripId).MaxAsync(stop => (int?)stop.Position) ?? 0) + 1
             });
         }
 
@@ -340,6 +372,7 @@ namespace TravelApp.DataAccess.SQLRepositories
                     .Select(participant => new TripParticipantDTO
                     {
                         Id = participant.User!.Id,
+                        Role = participant.Role,
                         FirstName = participant.User.FirstName,
                         LastName = participant.User.LastName
                     })
@@ -378,6 +411,20 @@ namespace TravelApp.DataAccess.SQLRepositories
         }
         #endregion
 
+        public async Task SetParticipantRoleAsync(int tripId, int userId, TripRole role)
+        {
+            TripParticipant participant = await _context.TripParticipantEntities.FirstOrDefaultAsync(p => p.Trip!.Id == tripId && p.User!.Id == userId) ?? throw new TravelAppNotFoundException("Trip participant was not found.");
+            if (role == TripRole.Owner)
+            {
+                TripParticipant? owner = await _context.TripParticipantEntities.FirstOrDefaultAsync(p => p.Trip!.Id == tripId && p.Role == TripRole.Owner);
+                if (owner is not null)
+                {
+                    owner.Role = TripRole.Participant;
+                }
+            }
+            participant.Role = role;
+        }
+
         #region Access and relations
         /// <summary>Retrieves access information for a trip and user.</summary>
         public async Task<TripAccessInfoDTO?> GetAccessInfoAsync(int tripId, int userId)
@@ -386,7 +433,10 @@ namespace TravelApp.DataAccess.SQLRepositories
 
             IQueryable<TripAccessInfoDTO> accessInfo = trips.Select(trip => new TripAccessInfoDTO
             {
-                IsParticipant = trip.TripParticipants.Any(participant => participant.User!.Id == userId)
+                IsParticipant = trip.TripParticipants.Any(participant => participant.User!.Id == userId),
+                IsOwner = trip.TripParticipants.Any(participant => participant.User!.Id == userId && participant.Role == TripRole.Owner),
+                IsTripAdmin = trip.TripParticipants.Any(participant => participant.User!.Id == userId && participant.Role == TripRole.Admin),
+                IsPublic = trip.IsPrivate == false && trip.TripParticipants.Any(participant => participant.Role == TripRole.Owner && participant.User!.IsPrivate == false)
             });
 
             TripAccessInfoDTO? result = await accessInfo.FirstOrDefaultAsync();

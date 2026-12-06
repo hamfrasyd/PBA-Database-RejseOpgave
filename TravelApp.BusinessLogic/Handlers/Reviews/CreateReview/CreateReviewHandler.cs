@@ -1,4 +1,4 @@
-﻿
+
 using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.DTOs.Trips;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
@@ -24,15 +24,21 @@ namespace TravelApp.BusinessLogic.Handlers.Reviews.CreateReview
         /// <summary>Creates a review for a trip.</summary>
         public async Task<CreateReviewResponse> CreateReviewAsync(int tripId, CreateReviewRequest request)
         {
+            TravelApp.BusinessLogic.Handlers.Reviews.ReviewRules.Validate(request.Stars, request.Content);
             await using IUnitOfWork unitOfWork = _unitOfWorkFactory.Create();
 
+            var trip = await unitOfWork.Trips.GetDetailsAsync(tripId) ?? throw new TravelAppNotFoundException("Trip was not found.");
+            if (trip.Status != TravelApp.BusinessLogic.Models.Trips.TripStatus.Completed)
+            {
+                throw new TravelAppConflictException("Only completed trips can be reviewed.");
+            }
             TripAccessInfoDTO? access = await unitOfWork.Trips.GetAccessInfoAsync(tripId, _currentUser.UserId);
             if (access is null)
             {
                 throw new TravelAppNotFoundException($"Trip {tripId} was not found.");
             }
 
-            if (!access.IsParticipant)
+            if (access.IsParticipant is false)
             {
                 throw new TravelAppForbiddenException("You must be a trip participant to write a review.");
             }
@@ -47,7 +53,7 @@ namespace TravelApp.BusinessLogic.Handlers.Reviews.CreateReview
 
             await unitOfWork.CommitAsync();
 
-            return new CreateReviewResponse
+            CreateReviewResponse response = new CreateReviewResponse
             {
                 Id = review.Id,
                 Content = review.Content,
@@ -55,6 +61,8 @@ namespace TravelApp.BusinessLogic.Handlers.Reviews.CreateReview
                 TripId = tripId,
                 UserId = _currentUser.UserId
             };
+
+            return response;
         }
     }
 }

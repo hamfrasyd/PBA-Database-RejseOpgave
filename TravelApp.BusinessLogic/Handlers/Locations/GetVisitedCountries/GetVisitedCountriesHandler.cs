@@ -39,7 +39,7 @@ namespace TravelApp.BusinessLogic.Handlers.Locations.GetVisitedCountries
 
             AccessRules.RequireCurrentUserIsOwnerOrAdminWhenProfileIsPrivate(_currentUser, userId, profileFromDb.IsPrivate);
 
-            List<VisitedCountryDTO> countriesFromDb = await unitOfWork.Users.GetVisitedCountriesAsync(userId);
+            List<VisitedCountryDTO> countriesFromDb = await unitOfWork.Users.GetVisitedCountriesAsync(userId, _currentUser.UserId, _currentUser.IsSystemAdmin);
 
             List<GetVisitedCountriesResponse> visitedCountriesResponse = countriesFromDb.Select(country => new GetVisitedCountriesResponse
             {

@@ -33,7 +33,7 @@ namespace TravelApp.BusinessLogic.Handlers.Activities.GetAllActivitiesByCity
 
             PagedResultDTO<ActivityDTO> activitiesFromDb = await unitOfWork.Activities.GetActivitiesAsync(cityId, pageNumber, pageSize);
 
-            return new PagedResultDTO<GetAllActivitiesByCityResponse>
+            PagedResultDTO<GetAllActivitiesByCityResponse> response = new PagedResultDTO<GetAllActivitiesByCityResponse>
             {
                 Items = activitiesFromDb.Items.Select(activity => new GetAllActivitiesByCityResponse
                 {
@@ -48,6 +48,8 @@ namespace TravelApp.BusinessLogic.Handlers.Activities.GetAllActivitiesByCity
                 PageNumber = activitiesFromDb.PageNumber,
                 PageSize = activitiesFromDb.PageSize
             };
+
+            return response;
         }
 
     }

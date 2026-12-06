@@ -22,7 +22,8 @@ namespace TravelApp.BusinessLogic.Handlers.Activities.CreateActivity
         /// <exception cref="TravelAppValidationException">Thrown when the city does not exist or the description is empty.</exception>
         public async Task<CreateActivityResponse> CreateActivityAsync(CreateActivityRequest request)
         {
-            if (request.Description is not null && string.IsNullOrWhiteSpace(request.Description))
+            bool descriptionIsPresentButEmpty = request.Description is not null && string.IsNullOrWhiteSpace(request.Description);
+            if (descriptionIsPresentButEmpty)
             {
                 throw new TravelAppValidationException("Activity description cannot be empty.");
             }

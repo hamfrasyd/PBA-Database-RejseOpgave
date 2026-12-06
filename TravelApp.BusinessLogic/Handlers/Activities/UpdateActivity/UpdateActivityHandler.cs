@@ -30,12 +30,14 @@ namespace TravelApp.BusinessLogic.Handlers.Activities.UpdateActivity
                 throw new TravelAppValidationException("At least one field must be provided.");
             }
 
-            if (request.Name is not null && string.IsNullOrWhiteSpace(request.Name))
+            bool nameIsPresentButEmpty = request.Name is not null && string.IsNullOrWhiteSpace(request.Name);
+            if (nameIsPresentButEmpty)
             {
                 throw new TravelAppValidationException("Activity name cannot be empty.");
             }
 
-            if (request.Description is not null && string.IsNullOrWhiteSpace(request.Description))
+            bool descriptionIsPresentButEmpty = request.Description is not null && string.IsNullOrWhiteSpace(request.Description);
+            if (descriptionIsPresentButEmpty)
             {
                 throw new TravelAppValidationException("Activity description cannot be empty.");
             }

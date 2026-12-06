@@ -1,4 +1,5 @@
-﻿
+using TravelApp.BusinessLogic.Handlers.Invitations;
+
 using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Interfaces;
@@ -38,7 +39,7 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.RejectInvitation
             }
 
             // Only pending invitations can be rejected.
-            if (invite.IsAccepted != null)
+            if (InvitationRules.GetStatus(invite, DateTime.UtcNow) != InvitationStatus.Pending)
             {
                 throw new TravelAppConflictException("The invitation has already been answered.");
             }
@@ -49,13 +50,15 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.RejectInvitation
                 throw new TravelAppNotFoundException("Trip was not found.");
             }
 
-            if (invite.Trip.StartDate.HasValue && invite.Trip.StartDate.Value.Date <= DateTime.UtcNow.Date)
+            bool tripHasAlreadyStarted = invite.Trip.StartDate.HasValue && invite.Trip.StartDate.Value.Date <= DateTime.UtcNow.Date;
+            if (tripHasAlreadyStarted)
             {
                 throw new TravelAppConflictException("The invitation has expired.");
             }
 
             // Mark the invitation as rejected.
-            invite.IsAccepted = false;
+            invite.Status = InvitationStatus.Rejected;
+            invite.RespondedAt = DateTime.UtcNow;
 
             await unitOfWork.Invitations.UpdateInviteAsync(invite);
 

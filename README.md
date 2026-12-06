@@ -2,6 +2,17 @@
 
 This repository contains the database schema, procedures, functions, triggers, views, scheduled jobs and sample data, plus a small .NET console app to set everything up.
 
+## Cloud setup guides
+
+The click-by-click notes for the hosted databases, the web app, configuration, and CI/CD are in Danish:
+
+- [Azure SQL and the web app](docs/azure-setup.md)
+- [MongoDB Atlas](docs/mongodb-atlas.md)
+- [Neo4j Aura](docs/neo4j-aura.md)
+- [Where every setting lives](docs/configuration.md)
+- [CI and CD](docs/ci-cd.md)
+- [Setup and Migrator](docs/setup-and-migrator.md)
+
 ## Run the project
 
 **Requirements:** .NET 10 SDK, Docker Desktop (or Docker Engine with Compose), and an available local port `14331`.
@@ -96,3 +107,7 @@ The key rule is that **DbUp tracks executed script names, not changes to their c
 If a migration fails, the console app reports the error and stops. Earlier successfully applied scripts are not automatically rolled back as a group, so fix the cause and run the app again after checking the database state.
 
 **In short:** the numbered folders describe the initial database setup; new migration files describe later changes. `SchemaVersions` tells DbUp which of those changes have already been applied to each database.
+
+## MVP revision
+
+See [MVP-Changes.md](docs/MVP-Changes.md) for the revised domain model, changed workflows, reset requirements and outstanding verification. The OpenAPI UI is now Scalar (`/scalar/v1`).

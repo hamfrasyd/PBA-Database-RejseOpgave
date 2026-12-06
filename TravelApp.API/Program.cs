@@ -16,7 +16,8 @@ builder.Services.AddControllers(options =>
 });
 
 // Add Swagger
-builder.Services.AddTravelAppSwagger();
+builder.Services.AddTravelAppOpenApi();
+builder.Services.AddProblemDetails();
 
 // Add CORS policy
 // Taken from Configuration via fx. appsettings.json
@@ -42,7 +43,8 @@ builder.Services.AddDataAccess(builder.Configuration);
 var app = builder.Build();
 
 // Use Swagger
-app.UseTravelAppSwagger();
+app.UseTravelAppOpenApi();
+app.UseStatusCodePages();
 
 app.UseHttpsRedirection();
 app.UseRouting();
@@ -60,7 +62,7 @@ app.UseMiddleware<DatabaseProviderMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/", () => Results.Redirect("/swagger/index.html"));
+app.MapGet("/", () => Results.Redirect("/scalar/v1")).AllowAnonymous();
 app.MapControllers();
 
 app.Run();

@@ -1,4 +1,5 @@
-﻿using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
+using TravelApp.BusinessLogic.Auth;
+using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Interfaces;
 using TravelApp.BusinessLogic.Models.Posts;
 
@@ -8,10 +9,12 @@ namespace TravelApp.BusinessLogic.Handlers.Posts.GetPosts
     public class GetPostsHandler
     {
         private readonly IUnitOfWorkFactory _unitOfWorkFactory;
+        private readonly ICurrentUser _currentUser;
         /// <summary>Initializes a new GetPostHandler instance.</summary>
-        public GetPostsHandler(IUnitOfWorkFactory unitOfWorkFactory)
+        public GetPostsHandler(IUnitOfWorkFactory unitOfWorkFactory, ICurrentUser currentUser)
         {
             _unitOfWorkFactory = unitOfWorkFactory;
+            _currentUser = currentUser;
         }
 
         /// <summary>Retrieves posts for a specific user.</summary>
@@ -19,6 +22,11 @@ namespace TravelApp.BusinessLogic.Handlers.Posts.GetPosts
         {
             await using IUnitOfWork unitOfWork = _unitOfWorkFactory.Create();
 
+            var user = await unitOfWork.Users.GetByIdAsync(userId) ?? throw new TravelAppNotFoundException("User was not found.");
+            if (user.IsPrivate)
+            {
+                AccessRules.RequireCurrentUserIsOwnerOrAdminWhenProfileIsPrivate(_currentUser, userId, true);
+            }
             List<Post> posts = await unitOfWork.Posts.GetPostsByUserIdAsync(userId);
 
             if (posts.Count == 0)
@@ -26,7 +34,7 @@ namespace TravelApp.BusinessLogic.Handlers.Posts.GetPosts
                 throw new TravelAppNotFoundException($"Post by user {userId} was not found.");
             }
 
-            return posts
+            List<GetPostsResponse> responses = posts
                 .Select(post => new GetPostsResponse
                 {
                     Id = post.Id,
@@ -34,6 +42,8 @@ namespace TravelApp.BusinessLogic.Handlers.Posts.GetPosts
                     Content = post.Content
                 })
                 .ToList();
+
+            return responses;
         }
     }
 }

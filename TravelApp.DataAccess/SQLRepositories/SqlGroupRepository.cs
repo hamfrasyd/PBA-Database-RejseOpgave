@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using TravelApp.BusinessLogic.DTOs.Groups;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Interfaces;
@@ -37,24 +37,29 @@ namespace TravelApp.DataAccess.SQLRepositories
                     Id = g.Id,
                     Name = g.Name,
                     Description = g.Description,
+                    IsPrivate = g.IsPrivate,
                     Members = g.GroupMemberships
                         .Select(gm => new GroupMemberDto
                         {
                             UserId = gm.User.Id,
+                            Role = gm.Role,
                             Name = gm.User.FirstName + " " + gm.User.LastName
                         })
                         .ToList(),
                     Trips = g.GroupTrips
                         .Select(gt => new GroupTripDto
                         {
-                            TripId = gt.Trip.Id
+                            TripId = gt.Trip.Id,
+                            Name = gt.Trip.Title
                             // TODO: Add trip name when it's been added in the database
                             //Name = gt.Trip.Name
                         })
                         .ToList()
                 });
 
-            return await groups.ToListAsync();
+            List<TravelGroupDTO> groupList = await groups.ToListAsync();
+
+            return groupList;
         }
 
         ///<summary>Gets group by its id</summary>
@@ -68,17 +73,20 @@ namespace TravelApp.DataAccess.SQLRepositories
                 Id = g.Id,
                 Name = g.Name,
                 Description = g.Description,
+                    IsPrivate = g.IsPrivate,
                 Members = g.GroupMemberships
                     .Select(gm => new GroupMemberDto
                     {
                         UserId = gm.User.Id,
+                            Role = gm.Role,
                         Name = gm.User.FirstName + " " + gm.User.LastName
                     })
                     .ToList(),
                 Trips = g.GroupTrips
                     .Select(gt => new GroupTripDto
                     {
-                        TripId = gt.Trip.Id
+                        TripId = gt.Trip.Id,
+                            Name = gt.Trip.Title
                         // TODO: Add trip name when it's been added in the database
                         //Name = gt.Trip.Name
                     })
@@ -90,12 +98,15 @@ namespace TravelApp.DataAccess.SQLRepositories
         }
 
         ///<summary>Creates a new group in the database</summary>
-        public async Task<TravelGroup> CreateGroupAsync(TravelGroupDTO group)
+        public async Task<TravelGroup> CreateGroupAsync(TravelGroupDTO group, int ownerId)
         {
+            TravelUser owner = await _context.TravelUserEntities.FindAsync(ownerId) ?? throw new TravelAppNotFoundException("Owner not found.");
             var createdGroup = _context.TravelGroupEntities.Add(new TravelGroup
             {
                 Name = group.Name,
-                Description = group.Description
+                Description = group.Description,
+                IsPrivate = group.IsPrivate,
+                GroupMemberships = [new GroupMembership { User = owner, Role = GroupRole.Owner }]
             });
 
             return createdGroup.Entity;
@@ -124,7 +135,7 @@ namespace TravelApp.DataAccess.SQLRepositories
                 .ToListAsync())
                 .ToHashSet();
 
-            foreach (TravelUser user in users.Where(u => !existingMemberIds.Contains(u.Id)))
+            foreach (TravelUser user in users.Where(u => existingMemberIds.Contains(u.Id) is false))
             {
                 _context.GroupMembershipEntities.Add(new GroupMembership
                 {
@@ -158,7 +169,7 @@ namespace TravelApp.DataAccess.SQLRepositories
                 .ToListAsync())
                 .ToHashSet();
 
-            foreach (Trip trip in trips.Where(t => !existingTripIds.Contains(t.Id)))
+            foreach (Trip trip in trips.Where(t => existingTripIds.Contains(t.Id) is false))
             {
                 _context.GroupTripEntities.Add(new GroupTrip
                 {
@@ -187,6 +198,10 @@ namespace TravelApp.DataAccess.SQLRepositories
             TravelGroup toBeUpdated = await _context.TravelGroupEntities.FindAsync(group.Id)
                 ?? throw new TravelAppNotFoundException($"Group {group.Id} was not found.");
 
+            if (group.IsPrivate.HasValue)
+            {
+                toBeUpdated.IsPrivate = group.IsPrivate.Value;
+            }
             if (group.Name is not null)
             {
                 toBeUpdated.Name = group.Name;
@@ -203,7 +218,7 @@ namespace TravelApp.DataAccess.SQLRepositories
         {
             bool groupExists = await _context.TravelGroupEntities.AnyAsync(g => g.Id == groupId);
 
-            if (!groupExists)
+            if (groupExists is false)
             {
                 throw new TravelAppNotFoundException($"Group {groupId} was not found.");
             }
@@ -222,7 +237,7 @@ namespace TravelApp.DataAccess.SQLRepositories
         {
             bool groupExists = await _context.TravelGroupEntities.AnyAsync(g => g.Id == groupId);
 
-            if (!groupExists)
+            if (groupExists is false)
             {
                 throw new TravelAppNotFoundException($"Group {groupId} was not found.");
             }
@@ -242,19 +257,32 @@ namespace TravelApp.DataAccess.SQLRepositories
         /// <summary>Checks whether a group exists.</summary>
         public async Task<bool> GroupExistsAsync(int groupId)
         {
-            return await _context.TravelGroupEntities
-                .AsNoTracking().AnyAsync(group => group.Id == groupId);
+            bool groupExists = await _context.TravelGroupEntities.AsNoTracking().AnyAsync(group => group.Id == groupId);
+
+            return groupExists;
         }
 
         /// <summary>Retrieves the user IDs of all group members.</summary>
         public async Task<List<int>> GetMemberIdsAsync(int groupId)
         {
-            return await _context.GroupMembershipEntities
-                .AsNoTracking()
-                .Where(member => member.Group!.Id == groupId).Select(member => member.User!.Id)
-                .ToListAsync();
+            List<int> memberIds = await _context.GroupMembershipEntities.AsNoTracking().Where(member => member.Group!.Id == groupId).Select(member => member.User!.Id).ToListAsync();
+
+            return memberIds;
         }
 
         #endregion
+        public async Task SetMemberRoleAsync(int groupId, int userId, GroupRole role)
+        {
+            GroupMembership member = await _context.GroupMembershipEntities.FirstOrDefaultAsync(m => m.Group!.Id == groupId && m.User!.Id == userId) ?? throw new TravelAppNotFoundException("Group member was not found.");
+            if (role == GroupRole.Owner)
+            {
+                GroupMembership? owner = await _context.GroupMembershipEntities.FirstOrDefaultAsync(m => m.Group!.Id == groupId && m.Role == GroupRole.Owner);
+                if (owner is not null)
+                {
+                    owner.Role = GroupRole.Member;
+                }
+            }
+            member.Role = role;
+        }
     }
 }

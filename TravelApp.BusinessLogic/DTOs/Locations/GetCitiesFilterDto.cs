@@ -11,5 +11,7 @@ namespace TravelApp.BusinessLogic.DTOs.Locations
 
         /// <summary>Gets or sets whether cities are ordered by name descending.</summary>
         public bool Descending { get; set; }
+        public int PageNumber { get; set; } = 1;
+        public int PageSize { get; set; } = 20;
     }
 }

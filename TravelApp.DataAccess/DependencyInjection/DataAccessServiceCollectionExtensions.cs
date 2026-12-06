@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using TravelApp.DataAccess.SQLRepositories.EntityFramework;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TravelApp.BusinessLogic.DatabaseSelection;
@@ -19,6 +21,10 @@ namespace TravelApp.DataAccess.DependencyInjection
             // Register Services
             RegisterDatabaseSelection(services, configuration);
             RegisterUnitOfWorkFactory(services);
+            services.AddHttpClient<IExternalLocationsClient, TravelApp.DataAccess.ExternalServices.CountriesDevClient>(client =>
+            {
+                client.BaseAddress = new Uri(configuration["ExternalApi:CountriesDev"] ?? "https://countries.dev/");
+            });
             return services;
         }
         private static void RegisterDatabaseSelection(IServiceCollection services, IConfiguration configuration)
@@ -31,6 +37,7 @@ namespace TravelApp.DataAccess.DependencyInjection
                 throw new InvalidOperationException("ConnectionStrings:SqlTravelDb cannot be empty.");
             }
 
+            services.AddDbContextFactory<TravelAppContext>(options => options.UseSqlServer(sqlConnection));
             services.AddSingleton(new DatabaseConnectionStrings
             {
                 Sql = sqlConnection,

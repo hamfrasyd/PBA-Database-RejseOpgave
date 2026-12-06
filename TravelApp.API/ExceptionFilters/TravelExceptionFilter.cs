@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -86,10 +86,21 @@ namespace TravelApp.API.ExceptionFilters
                     errorMessage = "The data was modified or deleted by another operation.";
                     break;
 
+                case DbUpdateException { InnerException: SqlException { Number: 2601 or 2627 or 547 } }:
+                    statusCode = StatusCodes.Status409Conflict;
+                    errorMessage = "The operation conflicts with existing data or a database constraint.";
+                    break;
+
                 case DbUpdateException updateException:
                     _logger.LogError( updateException, "Entity Framework Core failed to save database changes.");
                     statusCode = StatusCodes.Status500InternalServerError;
                     errorMessage = "An error occurred while saving database changes.";
+                    break;
+
+                case HttpRequestException:
+                case System.Text.Json.JsonException:
+                    statusCode = StatusCodes.Status503ServiceUnavailable;
+                    errorMessage = "The external location service is unavailable.";
                     break;
 
                 // Unexpected exceptions
@@ -102,10 +113,14 @@ namespace TravelApp.API.ExceptionFilters
 
             // ErrorResponse is our custom class to display error msgs, in json format.
             // Could also send to ObjetResult the errorMessage string, but it's better to have a structured response.
-            ErrorResponse errorResponse = new ErrorResponse
+            ProblemDetails errorResponse = new ProblemDetails
             {
-                Error = errorMessage
+                Title = Microsoft.AspNetCore.WebUtilities.ReasonPhrases.GetReasonPhrase(statusCode),
+                Status = statusCode,
+                Detail = errorMessage,
+                Instance = context.HttpContext.Request.Path.Value
             };
+            errorResponse.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
 
             // ObjectResult is an ASP.NET Core result type that allows you to return an object as the HTTP response body.
             ObjectResult result = new ObjectResult(errorResponse)

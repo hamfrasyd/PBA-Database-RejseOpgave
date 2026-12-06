@@ -1,4 +1,4 @@
-﻿using TravelApp.BusinessLogic.DTOs.Accounts;
+using TravelApp.BusinessLogic.DTOs.Accounts;
 using TravelApp.BusinessLogic.Models.Users;
 
 namespace TravelApp.BusinessLogic.Interfaces
@@ -8,5 +8,7 @@ namespace TravelApp.BusinessLogic.Interfaces
     {
         /// <summary>Creates a SQL user profile and its login account atomically.</summary>
         Task<int> CreateAsync(TravelUser profile, int cityId, CreateUserAccountDto account);
+        Task ChangePasswordAsync(int userId, string currentPassword, string newPassword);
+        Task ResetPasswordAsync(int userId, string newPassword);
     }
 }

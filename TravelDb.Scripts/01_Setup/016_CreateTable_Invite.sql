@@ -1,8 +1,10 @@
-﻿CREATE TABLE dbo.Invite (
+CREATE TABLE dbo.Invite (
     Id INT IDENTITY(1,1),
     Trip_Id INT,
     Receiver_Id INT,
     Sender_Id INT,
-    IsAccepted BIT NULL,
+    Status TINYINT NOT NULL DEFAULT 0 CHECK (Status BETWEEN 0 AND 4),
+    ExpiresAt DATETIME2 NOT NULL DEFAULT DATEADD(DAY, 14, SYSUTCDATETIME()),
+    RespondedAt DATETIME2 NULL,
     SendDate DATETIME2
 );

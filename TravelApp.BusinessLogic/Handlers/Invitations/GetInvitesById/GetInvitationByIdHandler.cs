@@ -1,4 +1,5 @@
-﻿using TravelApp.BusinessLogic.Auth;
+using TravelApp.BusinessLogic.Handlers.Invitations;
+using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Interfaces;
 using TravelApp.BusinessLogic.Models.Invitations;
@@ -32,12 +33,13 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.GetInvitesById
             int currentUserId = _currentUser.UserId;
             bool isReceiver = invite.Receiver?.Id == currentUserId;
             bool isSender = invite.Sender?.Id == currentUserId;
-            if (!isReceiver && !isSender)
+            bool callerCanViewInvitation = isReceiver || isSender;
+            if (callerCanViewInvitation is false)
             {
                 throw new TravelAppNotFoundException("Invitation was not found.");
             }
 
-            return new GetInvitationResponse
+            GetInvitationResponse response = new GetInvitationResponse
             {
                 Id = invite.Id,
                 TripId = invite.Trip!.Id,
@@ -46,9 +48,12 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.GetInvitesById
                 ReceiverId = invite.Receiver!.Id,
                 ReceiverName = $"{invite.Receiver.FirstName} {invite.Receiver.LastName}",
                 TripStartDate = invite.Trip.StartDate,
-                IsAccepted = invite.IsAccepted,
+                Status = InvitationRules.GetStatus(invite, DateTime.UtcNow),
+                ExpiresAt = invite.ExpiresAt,
                 SendDate = invite.SendDate
             };
+
+            return response;
         }
     }
 }

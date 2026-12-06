@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -15,5 +15,6 @@ namespace TravelApp.BusinessLogic.DTOs.Groups
 
         /// <summary>An optional description of the travel group.</summary>
         public string? Description { get; set; }
+        public bool? IsPrivate { get; set; }
     }
 }

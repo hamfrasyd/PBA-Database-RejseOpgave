@@ -22,7 +22,7 @@ public class MigrationService
 
         var result = upgrader.PerformUpgrade(); //her undersøger dbup databaseændringerne og udfører dem, som mangler. 
 
-        if (!result.Successful)
+        if (result.Successful is false)
         {
             throw result.Error;
         }

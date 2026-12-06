@@ -1,3 +1,4 @@
+using TravelApp.BusinessLogic.DTOs.Pagination;
 using TravelApp.BusinessLogic.DTOs.Locations;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Interfaces;
@@ -20,9 +21,16 @@ namespace TravelApp.BusinessLogic.Handlers.Locations.GetCities
         /// <param name="request">The filter and sort options.</param>
         /// <returns>The matching cities.</returns>
         /// <exception cref="TravelAppValidationException">Thrown when the search text is empty.</exception>
-        public async Task<List<GetCitiesResponse>> GetCitiesAsync(GetCitiesRequest request)
+        public async Task<PagedResultDTO<GetCitiesResponse>> GetCitiesAsync(GetCitiesRequest request)
         {
-            if (request.Search is not null && string.IsNullOrWhiteSpace(request.Search))
+            bool paginationIsInvalid = request.PageNumber < 1 || request.PageSize is < 1 or > 100;
+            if (paginationIsInvalid)
+            {
+                throw new TravelAppValidationException("Invalid pagination.");
+            }
+
+            bool searchTextIsPresentButEmpty = request.Search is not null && string.IsNullOrWhiteSpace(request.Search);
+            if (searchTextIsPresentButEmpty)
             {
                 throw new TravelAppValidationException("City search cannot be empty.");
             }
@@ -33,19 +41,23 @@ namespace TravelApp.BusinessLogic.Handlers.Locations.GetCities
             {
                 CountryId = request.CountryId,
                 Search = request.Search?.Trim(),
-                Descending = request.Descending
+                Descending = request.Descending,
+                PageNumber = request.PageNumber,
+                PageSize = request.PageSize
             };
 
-            List<CityDTO> citiesFromDb = await unitOfWork.Locations.GetCitiesAsync(filter);
+            PagedResultDTO<CityDTO> citiesFromDb = await unitOfWork.Locations.GetCitiesAsync(filter);
 
-            List<GetCitiesResponse> cities = citiesFromDb.Select(city => new GetCitiesResponse
+            List<GetCitiesResponse> cities = citiesFromDb.Items.Select(city => new GetCitiesResponse
             {
                 Id = city.Id,
                 CountryId = city.CountryId,
                 Name = city.Name
             }).ToList();
 
-            return cities;
+            PagedResultDTO<GetCitiesResponse> citiesPage = new PagedResultDTO<GetCitiesResponse> { Items = cities, TotalCount = citiesFromDb.TotalCount, PageNumber = citiesFromDb.PageNumber, PageSize = citiesFromDb.PageSize };
+
+            return citiesPage;
         }
     }
 }

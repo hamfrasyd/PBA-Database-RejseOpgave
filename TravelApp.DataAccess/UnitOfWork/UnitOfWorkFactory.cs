@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using TravelApp.DataAccess.SQLRepositories.EntityFramework;
 using Microsoft.Extensions.Logging;
 using TravelApp.BusinessLogic.DatabaseSelection;
 using TravelApp.BusinessLogic.Interfaces;
@@ -8,7 +10,7 @@ namespace TravelApp.DataAccess.UnitOfWork
     /// <summary>Creates the selected provider's Unit of Work without exposing SQL types to business logic.</summary>
     public class UnitOfWorkFactory : IUnitOfWorkFactory
     {
-        private readonly DatabaseConnectionStrings _connectionStrings;
+        private readonly IDbContextFactory<TravelAppContext> _contextFactory;
         private readonly SelectedDatabaseProvider _providerSelection;
         private readonly ILoggerFactory _loggerFactory;
 
@@ -16,9 +18,9 @@ namespace TravelApp.DataAccess.UnitOfWork
         /// <param name="connectionStrings">The configured database connection strings.</param>
         /// <param name="providerSelection">The selected database provider.</param>
         /// <param name="loggerFactory">The logger factory used by the created unit of work.</param>
-        public UnitOfWorkFactory(DatabaseConnectionStrings connectionStrings, SelectedDatabaseProvider providerSelection, ILoggerFactory loggerFactory)
+        public UnitOfWorkFactory(IDbContextFactory<TravelAppContext> contextFactory, SelectedDatabaseProvider providerSelection, ILoggerFactory loggerFactory)
         {
-            _connectionStrings = connectionStrings;
+            _contextFactory = contextFactory;
             _providerSelection = providerSelection;
             _loggerFactory = loggerFactory;
         }
@@ -32,7 +34,9 @@ namespace TravelApp.DataAccess.UnitOfWork
             switch (_providerSelection.Provider)
             {
                 case DatabaseProviderTypes.Sql:
-                    return new SqlUnitOfWork(_connectionStrings.Sql, _loggerFactory.CreateLogger<SqlUnitOfWork>());
+                    IUnitOfWork unitOfWork = new SqlUnitOfWork(_contextFactory, _loggerFactory.CreateLogger<SqlUnitOfWork>());
+
+                    return unitOfWork;
 
                 case DatabaseProviderTypes.Mongo:
                     throw new NotSupportedException($"Database provider '{_providerSelection.Provider}' is not implemented yet.");

@@ -1,4 +1,4 @@
-﻿using MongoDB.Bson;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace TravelDb.Setup.Services;
@@ -27,7 +27,9 @@ public class MongoDBService
             "cities",
             "activities",
             "groups",
-            "achievements"
+            "achievements",
+            "accounts",
+            "socialRequests"
         };
 
         // Find eksisterende collections
@@ -37,7 +39,7 @@ public class MongoDBService
         // Opret dem der mangler
         foreach (var name in collections)
         {
-            if (!existing.Contains(name))
+            if (existing.Contains(name) is false)
             {
                 await database.CreateCollectionAsync(name);
             }

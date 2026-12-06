@@ -1,4 +1,5 @@
-﻿
+using TravelApp.BusinessLogic.Handlers.Invitations;
+
 using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.Interfaces;
 using TravelApp.BusinessLogic.Models.Invitations;
@@ -28,16 +29,19 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.GetInvitations
 
             List<Invite> invitations = await unitOfWork.Invitations.GetInvitesByReceiverAsync(userId, todayUtc);
 
-            return invitations.Select(invite => new GetMyPendingInvitationResponse
+            List<GetMyPendingInvitationResponse> responses = invitations.Select(invite => new GetMyPendingInvitationResponse
             {
                 Id = invite.Id,
                 TripId = invite.Trip!.Id,
                 SenderId = invite.Sender!.Id,
                 SenderName = $"{invite.Sender.FirstName} {invite.Sender.LastName}",
                 TripStartDate = invite.Trip.StartDate,
-                IsAccepted = invite.IsAccepted,
+                Status = InvitationRules.GetStatus(invite, DateTime.UtcNow),
+                ExpiresAt = invite.ExpiresAt,
                 SendDate = invite.SendDate
             }).ToList();
+
+            return responses;
         }
     }
 }

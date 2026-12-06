@@ -1,4 +1,7 @@
-﻿using System;
+using TravelApp.BusinessLogic.Auth;
+using TravelApp.BusinessLogic.Handlers.Groups;
+using TravelApp.BusinessLogic.Models.Groups;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
@@ -10,11 +13,13 @@ namespace TravelApp.BusinessLogic.Handlers.Groups.RemoveGroupTrips
     public class RemoveGroupTripsHandler
     {
         private readonly IUnitOfWorkFactory _unitOfWorkFactory;
+        private readonly ICurrentUser _currentUser;
 
         /// <summary>Initializes a new RemoveGroupTripsHandler instance.</summary>
-        public RemoveGroupTripsHandler(IUnitOfWorkFactory unitOfWorkFactory)
+        public RemoveGroupTripsHandler(IUnitOfWorkFactory unitOfWorkFactory, ICurrentUser currentUser)
         {
             _unitOfWorkFactory = unitOfWorkFactory;
+            _currentUser = currentUser;
         }
 
         /// <summary>Removes trips from group.</summary>
@@ -26,6 +31,7 @@ namespace TravelApp.BusinessLogic.Handlers.Groups.RemoveGroupTrips
             }
 
             await using IUnitOfWork unitOfWork = _unitOfWorkFactory.Create();
+            await GroupRules.RequireManagerAsync(unitOfWork, groupId, _currentUser);
 
             await unitOfWork.Groups.RemoveGroupTripsAsync(groupId, request.ToBeRemovedTrips);
 

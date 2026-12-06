@@ -1,3 +1,8 @@
+using TravelApp.BusinessLogic.DTOs.Locations;
+using TravelApp.BusinessLogic.DTOs.Pagination;
+using TravelApp.BusinessLogic.DTOs.Trips;
+using TravelApp.BusinessLogic.DTOs.Users;
+using TravelApp.BusinessLogic.Handlers.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TravelApp.API.ExceptionFilters;
@@ -26,12 +31,14 @@ namespace TravelApp.API.Controllers
         [HttpGet]
         [ProducesResponseType(typeof(List<UserProfileResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(UnauthorizedResult), StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<List<UserProfileResponse>>> GetUsers([FromQuery] GetAllUserProfilesRequest request, [FromServices] GetAllUserProfilesHandler getAllUserProfilesHandler)
         {
             List<UserProfileResponse> result = await getAllUserProfilesHandler.GetAllUserProfilesAsync(request);
 
-            return Ok(result);
+            ActionResult<List<UserProfileResponse>> response = Ok(result);
+
+            return response;
         }
 
         #endregion
@@ -48,14 +55,16 @@ namespace TravelApp.API.Controllers
         [HttpGet("{userId:int}")]
         [ProducesResponseType(typeof(UserProfileResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(UnauthorizedResult), StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<UserProfileResponse>> GetUser([FromRoute] int userId, [FromServices] GetUserProfileHandler getUserProfileHandler)
         {
             UserProfileResponse result = await getUserProfileHandler.GetUserProfileAsync(userId);
 
-            return Ok(result);
+            ActionResult<UserProfileResponse> response = Ok(result);
+
+            return response;
         }
 
         #endregion
@@ -72,13 +81,16 @@ namespace TravelApp.API.Controllers
         [HttpGet("{userId:int}/visited-countries")]
         [ProducesResponseType(typeof(List<GetVisitedCountriesResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(UnauthorizedResult), StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<List<GetVisitedCountriesResponse>>> GetVisitedCountries([FromRoute] int userId, [FromServices] GetVisitedCountriesHandler getVisitedCountriesHandler)
         {
             List<GetVisitedCountriesResponse> result = await getVisitedCountriesHandler.GetVisitedCountriesAsync(userId);
-            return Ok(result);
+
+            ActionResult<List<GetVisitedCountriesResponse>> response = Ok(result);
+
+            return response;
         }
 
         #endregion
@@ -96,16 +108,18 @@ namespace TravelApp.API.Controllers
         // PUT api/users/{userId}
         [HttpPut("{userId:int}")]
         [ProducesResponseType(typeof(UpdateUserResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(UnauthorizedResult), StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<UpdateUserResponse>> UpdateUser([FromRoute] int userId, [FromBody] UpdateUserRequest request, [FromServices] UpdateUserHandler updateUserHandler)
         {
             UpdateUserResponse result = await updateUserHandler.UpdateUserAsync(userId, request);
 
-            return Ok(result);
+            ActionResult<UpdateUserResponse> response = Ok(result);
+
+            return response;
         }
 
         #endregion
@@ -122,16 +136,53 @@ namespace TravelApp.API.Controllers
         [HttpDelete("{userId:int}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(UnauthorizedResult), StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteUser([FromRoute] int userId, [FromServices] DeleteUserHandler deleteUserHandler)
         {
             await deleteUserHandler.DeleteUserAsync(userId);
 
-            return NoContent();
+            IActionResult response = NoContent();
+
+            return response;
         }
 
         #endregion
+        [HttpGet("{userId:int}/visited-cities")]
+        public async Task<IActionResult> GetVisitedCities(int userId, [FromServices] UserTravelHandler handler)
+        {
+            List<CityDTO> visitedCities = await handler.GetVisitedCitiesAsync(userId);
+            IActionResult response = Ok(visitedCities);
+
+            return response;
+        }
+
+        [HttpGet("{userId:int}/travel-statistics")]
+        public async Task<IActionResult> GetTravelStatistics(int userId, [FromServices] UserTravelHandler handler)
+        {
+            TravelStatisticsDTO statistics = await handler.GetStatisticsAsync(userId);
+            IActionResult response = Ok(statistics);
+
+            return response;
+        }
+
+        [HttpGet("{userId:int}/travel-history")]
+        public async Task<IActionResult> GetTravelHistory(int userId, [FromServices] UserTravelHandler handler, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20)
+        {
+            PagedResultDTO<TripSummaryDTO> history = await handler.GetHistoryAsync(userId, pageNumber, pageSize);
+            IActionResult response = Ok(history);
+
+            return response;
+        }
+
+        [HttpPut("{userId:int}/home-city/{externalCityId:int}")]
+        public async Task<IActionResult> SetHomeCity(int userId, int externalCityId, [FromServices] UserTravelHandler handler)
+        {
+            await handler.SetHomeCityAsync(userId, externalCityId);
+            IActionResult response = NoContent();
+
+            return response;
+        }
     }
 }

@@ -1,4 +1,6 @@
-﻿namespace TravelApp.BusinessLogic.Handlers.Invitations.GetInvitesById
+using TravelApp.BusinessLogic.Handlers.Invitations;
+using TravelApp.BusinessLogic.Models.Invitations;
+namespace TravelApp.BusinessLogic.Handlers.Invitations.GetInvitesById
 {
     /// <summary>Represents an invitation returned to the user.</summary>
     public class GetInvitationResponse
@@ -25,9 +27,10 @@
         public DateTime? TripStartDate { get; set; }
 
         /// <summary>Gets or sets the invitation response.</summary>
-        public bool? IsAccepted { get; set; }
+        public InvitationStatus Status { get; set; }
 
         /// <summary>Gets or sets the date the invitation was sent.</summary>
         public DateTime SendDate { get; set; }
+        public DateTime ExpiresAt { get; set; }
     }
 }

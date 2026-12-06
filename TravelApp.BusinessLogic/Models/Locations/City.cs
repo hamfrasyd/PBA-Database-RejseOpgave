@@ -5,6 +5,7 @@ namespace TravelApp.BusinessLogic.Models.Locations
     /// <summary>Represents a city in a country.</summary>
     public class City
     {
+        public int? ExternalCityId { get; set; }
         // Fields
         private int _id;
         private string _name;

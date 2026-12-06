@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using TravelApp.BusinessLogic.Models.Users;
 
 namespace TravelApp.DataAccess.Auth
@@ -45,7 +45,7 @@ namespace TravelApp.DataAccess.Auth
                 {
                     table.HasCheckConstraint(
                         "CK_UserAccount_Role",
-                        "[Role] IN (N'User', N'Admin')");
+                        "[Role] IN (N'User', N'SystemAdmin')");
                 });
                 entity.HasKey(account => account.TravelUserId).HasName("PK_UserAccount");
                 entity.Property(account => account.TravelUserId).ValueGeneratedNever();
@@ -58,7 +58,7 @@ namespace TravelApp.DataAccess.Auth
                     .IsUnique()
                     .HasDatabaseName("UQ_UserAccount_NormalizedUserName");
 
-                entity.HasOne(account => account.Profile).WithOne().HasForeignKey<UserAccount>(account => account.TravelUserId).OnDelete(DeleteBehavior.NoAction);
+                entity.HasOne(account => account.Profile).WithOne().HasForeignKey<UserAccount>(account => account.TravelUserId).OnDelete(DeleteBehavior.Cascade);
             });
         }
     }

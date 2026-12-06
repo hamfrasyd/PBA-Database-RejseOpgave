@@ -5,6 +5,7 @@ namespace TravelApp.BusinessLogic.Models.Groups
     /// <summary>Links a user to a travel group.</summary>
     public class GroupMembership
     {
+        public GroupRole Role { get; set; }
         // Fields
         private TravelUser? _user;
         private TravelGroup? _group;

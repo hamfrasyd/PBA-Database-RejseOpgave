@@ -3,6 +3,7 @@ namespace TravelApp.BusinessLogic.Models.Groups
     /// <summary>Represents a travel group.</summary>
     public class TravelGroup
     {
+        public bool IsPrivate { get; set; }
         // Fields
         private int _id;
         private string _name;

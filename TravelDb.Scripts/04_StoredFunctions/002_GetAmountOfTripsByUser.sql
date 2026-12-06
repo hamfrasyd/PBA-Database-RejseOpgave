@@ -1,4 +1,4 @@
-﻿-- Returns the total number of completed trips for a given user
+-- Returns the total number of completed trips for a given user
 CREATE FUNCTION dbo.GetAmountOfTripsByUser(@UserId INT)
 RETURNS INT
 AS
@@ -9,7 +9,7 @@ BEGIN
     FROM dbo.TripParticipant tp
     INNER JOIN dbo.Trip t ON t.Id = tp.Trip_Id
     WHERE tp.User_Id = @UserId
-    AND t.IsCompleted = 1;
+    AND t.Status = 2;
 
     RETURN @TripCount;
 END;

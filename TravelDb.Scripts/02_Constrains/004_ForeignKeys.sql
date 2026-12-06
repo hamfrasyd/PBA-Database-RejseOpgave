@@ -1,4 +1,4 @@
-﻿ALTER TABLE dbo.Country
+ALTER TABLE dbo.Country
 ADD CONSTRAINT FK_Country_Continent_ContinentId
 FOREIGN KEY (Continent_Id) REFERENCES dbo.Continent(Id);
 
@@ -49,11 +49,11 @@ FOREIGN KEY (Trip_Id) REFERENCES dbo.Trip(Id) ON DELETE CASCADE;
 
 ALTER TABLE dbo.Review
 ADD CONSTRAINT FK_Review_User_UserId
-FOREIGN KEY (User_Id) REFERENCES dbo.[User](Id);
+FOREIGN KEY (User_Id) REFERENCES dbo.[User](Id) ON DELETE CASCADE;
 
 ALTER TABLE dbo.Post
 ADD CONSTRAINT FK_Post_User_UserId
-FOREIGN KEY (User_Id) REFERENCES dbo.[User](Id);
+FOREIGN KEY (User_Id) REFERENCES dbo.[User](Id) ON DELETE CASCADE;
 
 ALTER TABLE dbo.Friendship
 ADD CONSTRAINT FK_Friendship_User_UserAId
@@ -104,4 +104,8 @@ FOREIGN KEY (Group_Id) REFERENCES dbo.[Group](Id) ON DELETE CASCADE;
 
 ALTER TABLE dbo.UserAccount
 ADD CONSTRAINT FK_UserAccount_User
-FOREIGN KEY (TravelUserId) REFERENCES dbo.[User](Id);
+FOREIGN KEY (TravelUserId) REFERENCES dbo.[User](Id) ON DELETE CASCADE;
+
+ALTER TABLE dbo.SocialRequest ADD CONSTRAINT FK_SocialRequest_Sender FOREIGN KEY (SenderId) REFERENCES dbo.[User](Id);
+ALTER TABLE dbo.SocialRequest ADD CONSTRAINT FK_SocialRequest_Receiver FOREIGN KEY (ReceiverId) REFERENCES dbo.[User](Id);
+ALTER TABLE dbo.SocialRequest ADD CONSTRAINT FK_SocialRequest_Group FOREIGN KEY (GroupId) REFERENCES dbo.[Group](Id) ON DELETE CASCADE;

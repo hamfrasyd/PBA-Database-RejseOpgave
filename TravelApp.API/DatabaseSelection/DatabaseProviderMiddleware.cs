@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using TravelApp.BusinessLogic.DatabaseSelection;
 
 namespace TravelApp.API.DatabaseSelection
@@ -61,14 +62,14 @@ namespace TravelApp.API.DatabaseSelection
 
                 default:
                     context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                    await context.Response.WriteAsJsonAsync(new { Error = $"Unknown database provider '{selectedProvider}'." });
+                    await context.Response.WriteAsJsonAsync(new ProblemDetails { Status = 400, Title = "Bad Request", Detail = $"Unknown database provider '{selectedProvider}'.", Instance = context.Request.Path.Value });
                     return;
             }
 
             if (selectedDatabaseProvider.Provider != DatabaseProviderTypes.Sql)
             {
                 context.Response.StatusCode = StatusCodes.Status501NotImplemented;
-                await context.Response.WriteAsJsonAsync(new { Error = $"Provider '{selectedDatabaseProvider.Provider}' is not implemented. SQL is currently available." });
+                await context.Response.WriteAsJsonAsync(new ProblemDetails { Status = 501, Title = "Not Implemented", Detail = $"Provider '{selectedDatabaseProvider.Provider}' is not implemented. SQL is currently available.", Instance = context.Request.Path.Value });
                 return;
             }
 

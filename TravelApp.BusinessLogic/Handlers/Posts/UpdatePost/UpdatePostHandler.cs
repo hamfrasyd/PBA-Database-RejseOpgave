@@ -21,7 +21,8 @@ namespace TravelApp.BusinessLogic.Handlers.Posts.UpdatePost
         /// <exception cref="TravelAppNotFoundException">Thrown when the post does not exist.</exception>
         public async Task UpdatePostAsync(UpdatePostRequest request)
         {
-            if (request.Content is not null && string.IsNullOrWhiteSpace(request.Content))
+            bool contentIsPresentButEmpty = request.Content is not null && string.IsNullOrWhiteSpace(request.Content);
+            if (contentIsPresentButEmpty)
             {
                 throw new TravelAppValidationException("Post content cannot be empty.");
             }

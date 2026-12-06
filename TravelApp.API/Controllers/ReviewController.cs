@@ -27,8 +27,9 @@ namespace TravelApp.API.Controllers
         public async Task<ActionResult<CreateReviewResponse>> CreateReview([FromRoute] int tripId, [FromBody] CreateReviewRequest request, [FromServices] CreateReviewHandler handler)
         {
             CreateReviewResponse result = await handler.CreateReviewAsync(tripId, request);
+            ActionResult<CreateReviewResponse> response = Created($"/api/reviews/{result.Id}", result);
 
-            return Created($"/api/reviews/{result.Id}", result);
+            return response;
         }
 
         /// <summary>Retrieves reviews for a trip.</summary>
@@ -38,8 +39,9 @@ namespace TravelApp.API.Controllers
         public async Task<ActionResult<List<GetReviewsResponse>>> GetReviews([FromRoute] int tripId, [FromQuery] byte? stars, [FromServices] GetReviewsHandler handler)
         {
             List<GetReviewsResponse> result = await handler.GetAllReviewsAsync(tripId, stars);
+            ActionResult<List<GetReviewsResponse>> response = Ok(result);
 
-            return Ok(result);
+            return response;
         }
 
         /// <summary>Retrieves a review by its identifier.</summary>
@@ -49,8 +51,9 @@ namespace TravelApp.API.Controllers
         public async Task<ActionResult<GetReviewResponse>> GetReview([FromRoute] int reviewId, [FromServices] GetReviewHandler handler)
         {
             GetReviewResponse result = await handler.GetReviewById(reviewId);
+            ActionResult<GetReviewResponse> response = Ok(result);
 
-            return Ok(result);
+            return response;
         }
 
 
@@ -62,12 +65,12 @@ namespace TravelApp.API.Controllers
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> UpdateReview(
-            [FromRoute] int reviewId, [FromBody] UpdateReviewRequest request,
-            [FromServices] UpdateReviewHandler handler)
+        public async Task<IActionResult> UpdateReview([FromRoute] int reviewId, [FromBody] UpdateReviewRequest request, [FromServices] UpdateReviewHandler handler)
         {
             await handler.UpdateReviewAsync(reviewId, request);
-            return NoContent();
+            IActionResult response = NoContent();
+
+            return response;
         }
 
 
@@ -81,7 +84,9 @@ namespace TravelApp.API.Controllers
         public async Task<IActionResult> DeleteReview([FromRoute] int reviewId, [FromServices] DeleteReviewHandler handler)
         {
             await handler.DeleteReviewAsync(reviewId);
-            return NoContent();
+            IActionResult response = NoContent();
+
+            return response;
         }
     }
 }

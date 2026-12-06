@@ -1,4 +1,4 @@
-﻿using TravelApp.BusinessLogic.Auth;
+using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.DTOs.Pagination;
 using TravelApp.BusinessLogic.DTOs.Trips;
 using TravelApp.BusinessLogic.Handlers.Trips.TripCity;
@@ -26,26 +26,28 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.GetTrip
         /// <param name="continentId">The continent identifier to filter by, or <see langword="null"/> for all continents.</param>
         /// <param name="pageNumber">The page number for pagination, starting from 1.</param>
         /// <returns>The matching trip summaries.</returns>
-        public async Task<PagedResultDTO<GetTripsResponse>> GetTripsAsync(int? countryId = null, int? continentId = null, int pageNumber = 1)
+        public async Task<PagedResultDTO<GetTripsResponse>> GetTripsAsync(int? countryId = null, int? continentId = null, int pageNumber = 1, int pageSize = 20)
         {
-            if (pageNumber < 1)
+            bool paginationIsInvalid = pageNumber < 1 || pageSize is < 1 or > 100;
+            if (paginationIsInvalid)
             {
-                throw new ArgumentOutOfRangeException(nameof(pageNumber), "Page number must be greater than or equal to 1.");
+                throw new TravelApp.BusinessLogic.Exceptions.SpecificCustomException.TravelAppValidationException("Invalid pagination.");
             }
-            const int pageSize = 10; // Fixed page size for simplicity; can be made configurable if needed.
 
             await using IUnitOfWork unitOfWork = _unitOfWorkFactory.Create();
 
-            PagedResultDTO<TripSummaryDTO> trips = await unitOfWork.Trips.GetSummariesByUserAsync(_currentUser.UserId, countryId, continentId, pageNumber, pageSize);
+            PagedResultDTO<TripSummaryDTO> trips = await unitOfWork.Trips.GetSummariesByUserAsync(_currentUser.UserId, countryId, continentId, pageNumber, pageSize, _currentUser.UserId, _currentUser.IsSystemAdmin);
 
-            return new PagedResultDTO<GetTripsResponse>
+            PagedResultDTO<GetTripsResponse> response = new PagedResultDTO<GetTripsResponse>
             {
                 Items = trips.Items.Select(trip => new GetTripsResponse
                 {
                     Id = trip.Id,
                     StartDate = trip.StartDate,
                     EndDate = trip.EndDate,
-                    IsCompleted = trip.IsCompleted,
+                    Status = trip.Status,
+                    Title = trip.Title,
+                    IsPrivate = trip.IsPrivate,
                     PlanNotes = trip.PlanNotes,
                     ExperienceNotes = trip.ExperienceNotes,
 
@@ -65,6 +67,8 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.GetTrip
                 PageNumber = trips.PageNumber,
                 PageSize = trips.PageSize
             };
+
+            return response;
         }
     }
 }

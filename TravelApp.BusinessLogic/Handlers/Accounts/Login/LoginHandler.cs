@@ -25,7 +25,9 @@ namespace TravelApp.BusinessLogic.Handlers.Accounts.Login
                 return null;
             }
 
-            return _tokenIssuer.Issue(account);
+            LoginResponse? response = _tokenIssuer.Issue(account);
+
+            return response;
         }
     }
 }

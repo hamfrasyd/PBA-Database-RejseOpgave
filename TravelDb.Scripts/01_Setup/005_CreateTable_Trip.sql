@@ -1,8 +1,10 @@
-﻿CREATE TABLE dbo.Trip (
+CREATE TABLE dbo.Trip (
     Id INT IDENTITY(1,1),
     StartDate DATETIME2,
     EndDate DATETIME2,
-    IsCompleted BIT,
+    Status TINYINT NOT NULL DEFAULT 0 CHECK (Status BETWEEN 0 AND 3),
+    Title NVARCHAR(128) NOT NULL DEFAULT N'Trip',
+    IsPrivate BIT NOT NULL DEFAULT 1,
     ExperienceNotes NVARCHAR(1024),
     PlanNotes NVARCHAR(1024)
 );

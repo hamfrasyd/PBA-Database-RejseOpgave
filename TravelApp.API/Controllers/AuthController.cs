@@ -40,10 +40,14 @@ namespace TravelApp.API.Controllers
 
             if (response is null)
             {
-                return Unauthorized(new { Message = "Ugyldigt brugernavn eller adgangskode." });
+                ActionResult<LoginResponse> problem = Problem(statusCode: 401, title: "Unauthorized", detail: "Invalid user name or password.");
+
+                return problem;
             }
 
-            return Ok(response);
+            ActionResult<LoginResponse> actionResult = Ok(response);
+
+            return actionResult;
         }
 
         /// <summary>Creates a profile and a local login account.</summary>
@@ -56,8 +60,9 @@ namespace TravelApp.API.Controllers
         public async Task<IActionResult> Register([FromBody] RegisterRequest request, [FromServices] RegisterHandler registerHandler)
         {
             int userId = await registerHandler.RegisterAsync(request);
+            IActionResult response = Created($"/api/users/{userId}", new { UserId = userId });
 
-            return Created($"/api/users/{userId}", new { UserId = userId });
+            return response;
         }
 
         /// <summary>Returns the profile of the currently authenticated user.</summary>
@@ -66,14 +71,34 @@ namespace TravelApp.API.Controllers
         [Authorize]
         [ProducesResponseType(typeof(UserProfileResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(UnauthorizedResult), StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)] // Thrown from GetUserProfileHandler.
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)] // Thrown from GetUserProfileHandler.
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<UserProfileResponse>> Me([FromServices] GetUserProfileHandler getUserProfileHandler)
         {
             UserProfileResponse result = await getUserProfileHandler.GetUserProfileAsync(_currentUser.UserId);
+            ActionResult<UserProfileResponse> response = Ok(result);
 
-            return Ok(result);
+            return response;
         }
 
+        [HttpPut("users/{userId:int}/reset-password")]
+        [Authorize(Roles = "SystemAdmin")]
+        public async Task<IActionResult> ResetPassword(int userId, [FromBody] string newPassword, [FromServices] TravelApp.BusinessLogic.Handlers.Accounts.ChangePassword.ChangePasswordHandler handler)
+        {
+            await handler.ResetPasswordAsync(userId, newPassword);
+            IActionResult response = NoContent();
+
+            return response;
+        }
+
+        [HttpPut("change-password")]
+        [Authorize]
+        public async Task<IActionResult> ChangePassword([FromBody] TravelApp.BusinessLogic.Handlers.Accounts.ChangePassword.ChangePasswordRequest request, [FromServices] TravelApp.BusinessLogic.Handlers.Accounts.ChangePassword.ChangePasswordHandler handler)
+        {
+            await handler.ChangePasswordAsync(request);
+            IActionResult response = NoContent();
+
+            return response;
+        }
     }
 }

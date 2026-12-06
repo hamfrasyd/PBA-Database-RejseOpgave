@@ -1,4 +1,4 @@
-﻿using TravelApp.BusinessLogic.Auth;
+using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.DTOs.Reviews;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Handlers.Trips;
@@ -30,7 +30,8 @@ namespace TravelApp.BusinessLogic.Handlers.Reviews.GetReview
                 throw new TravelAppNotFoundException($"Review {reviewId} was not found.");
             }
 
-            return new GetReviewResponse
+            await TravelApp.BusinessLogic.Handlers.Trips.ManageTripRelations.TripAccessHelper.EnsureCanViewAsync(unitOfWork, review.TripId, _currentUser);
+            GetReviewResponse response = new GetReviewResponse
             {
                 Id = review.Id,
                 Content = review.Content,
@@ -40,6 +41,8 @@ namespace TravelApp.BusinessLogic.Handlers.Reviews.GetReview
                 FirstName = review.FirstName,
                 LastName = review.LastName
             };
+
+            return response;
         }
     }
 }

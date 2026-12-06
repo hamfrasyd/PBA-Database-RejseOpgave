@@ -1,4 +1,4 @@
-﻿
+
 using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.DTOs.Reviews;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
@@ -31,7 +31,8 @@ namespace TravelApp.BusinessLogic.Handlers.Reviews.DeleteReview
                 throw new TravelAppNotFoundException($"Review {reviewId} was not found.");
             }
 
-            if (authorId != _currentUser.UserId && !_currentUser.IsAdmin)
+            bool callerCanDeleteReview = authorId == _currentUser.UserId || _currentUser.IsSystemAdmin;
+            if (callerCanDeleteReview is false)
             {
                 throw new TravelAppForbiddenException("You cannot delete this review.");
             }

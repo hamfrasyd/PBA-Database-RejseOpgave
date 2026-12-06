@@ -6,6 +6,7 @@ namespace TravelApp.API.Controllers
 {
     /// <summary>Exposes the available database providers.</summary>
     [ApiController]
+    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
     [Route("api/database-providers")]
     public class DatabaseProvidersController : ControllerBase
     {
@@ -18,11 +19,13 @@ namespace TravelApp.API.Controllers
         // GET api/database-providers
         [HttpGet]
         [ProducesResponseType(typeof(GetDatabaseProvidersResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public ActionResult<GetDatabaseProvidersResponse> Get([FromServices] GetDatabaseProvidersHandler getDatabaseProvidersHandler)
         {
             GetDatabaseProvidersResponse result = getDatabaseProvidersHandler.GetDatabaseProviders();
-            return Ok(result);
+            ActionResult<GetDatabaseProvidersResponse> response = Ok(result);
+
+            return response;
         }
         #endregion
     }

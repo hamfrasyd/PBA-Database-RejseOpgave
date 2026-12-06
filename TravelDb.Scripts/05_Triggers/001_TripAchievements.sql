@@ -1,4 +1,4 @@
-﻿-- Aktiveres ved oprettelse eller opdatering af en rejse.
+-- Aktiveres ved oprettelse eller opdatering af en rejse.
 -- Kontrollerer achievements for deltagere på gennemførte rejser.
 
 CREATE OR ALTER TRIGGER dbo.trg_Trip_Achievements
@@ -15,7 +15,7 @@ BEGIN
     FROM inserted i
     JOIN dbo.TripParticipant p
         ON p.Trip_Id = i.Id
-    WHERE i.IsCompleted = 1;
+    WHERE i.Status = 2;
 
     IF EXISTS (SELECT 1 FROM @Users)
         EXEC dbo.AwardAchievements @Users = @Users;

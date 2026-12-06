@@ -1,4 +1,4 @@
-﻿using TravelApp.BusinessLogic.Auth;
+using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.DTOs.Trips;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Handlers.Trips.ManageTripRelations;
@@ -34,11 +34,14 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.TripParticipants
 
             List<TripParticipantDTO> participants = await unitOfWork.Trips.GetParticipantsInTripAsync(tripId);
 
-            return participants.Select(participant => new GetTripParticipantResponse
+            List<GetTripParticipantResponse> responses = participants.Select(participant => new GetTripParticipantResponse
             {
                 Id = participant.Id,
+                Role = participant.Role,
                 FullName = $"{participant.FirstName} {participant.LastName}"
             }).ToList();
+
+            return responses;
         }
     }
 }

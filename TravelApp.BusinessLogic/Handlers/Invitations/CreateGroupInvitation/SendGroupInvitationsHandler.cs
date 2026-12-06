@@ -1,4 +1,6 @@
-﻿
+using TravelApp.BusinessLogic.Models.Trips;
+using TravelApp.BusinessLogic.Handlers.Invitations;
+
 using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.DTOs.Trips;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
@@ -36,7 +38,8 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.SendGroupInvitations
             }
 
             // Trips without a start date can receive invitations.
-            if (trip.StartDate.HasValue && trip.StartDate.Value.Date <= todayUtc)
+            bool tripHasAlreadyStarted = trip.Status != TripStatus.Planned || (trip.StartDate.HasValue && trip.StartDate.Value.Date <= todayUtc);
+            if (tripHasAlreadyStarted)
             {
                 throw new TravelAppConflictException("You cannot invite users to a trip that has started.");
             }
@@ -44,16 +47,16 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.SendGroupInvitations
             // Check that the sender can invite users to the trip.
             TripAccessInfoDTO? senderAccess = await unitOfWork.Trips.GetAccessInfoAsync(tripId, senderId);
 
-            bool senderIsParticipant = senderAccess?.IsParticipant == true;
-
-            if (!senderIsParticipant && !_currentUser.IsAdmin)
+            bool senderIsParticipant = senderAccess?.IsOwner is true || senderAccess?.IsTripAdmin is true;
+            bool callerCanInvite = senderIsParticipant || _currentUser.IsSystemAdmin;
+            if (callerCanInvite is false)
             {
-                throw new TravelAppForbiddenException( "You cannot invite users to this trip.");
+                throw new TravelAppForbiddenException("You cannot invite users to this trip.");
             }
 
             // Check that the group exists.
             bool groupExists = await unitOfWork.Groups.GroupExistsAsync(groupId);
-            if (!groupExists)
+            if (groupExists is false)
             {
                 throw new TravelAppNotFoundException($"Group with ID {groupId} was not found.");
             }
@@ -92,14 +95,11 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.SendGroupInvitations
                 Invite invite = new Invite
                 {
                     SendDate = DateTime.UtcNow,
-                    IsAccepted = null
+                    Status = InvitationStatus.Pending,
+                ExpiresAt = InvitationRules.GetExpiry(DateTime.UtcNow, trip.StartDate)
                 };
 
-                await unitOfWork.Invitations.SendInviteAsync(
-                    invite,
-                    tripId,
-                    senderId,
-                    receiverId);
+                await unitOfWork.Invitations.SendInviteAsync(invite, tripId, senderId, receiverId);
 
                 createdCount++;
             }
@@ -110,13 +110,15 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.SendGroupInvitations
                 await unitOfWork.CommitAsync();
             }
 
-            return new SendGroupInvitationsResponse
+            SendGroupInvitationsResponse response = new SendGroupInvitationsResponse
             {
                 TripId = tripId,
                 GroupId = groupId,
                 CreatedCount = createdCount,
                 SkippedCount = skippedCount
             };
+
+            return response;
         }
     }
 }

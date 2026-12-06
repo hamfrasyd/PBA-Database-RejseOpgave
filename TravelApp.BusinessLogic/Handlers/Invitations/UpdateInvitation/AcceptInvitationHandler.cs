@@ -1,4 +1,5 @@
-﻿
+using TravelApp.BusinessLogic.Handlers.Invitations;
+
 using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Interfaces;
@@ -40,7 +41,7 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.AcceptInvitation
             }
 
             // Only pending invitations can be accepted.
-            if (invite.IsAccepted != null)
+            if (InvitationRules.GetStatus(invite, DateTime.UtcNow) != InvitationStatus.Pending)
             {
                 throw new TravelAppConflictException("The invitation has already been answered.");
             }
@@ -52,7 +53,8 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.AcceptInvitation
             }
 
             DateTime todayUtc = DateTime.UtcNow.Date;
-            if (invite.Trip.StartDate.HasValue && invite.Trip.StartDate.Value.Date <= todayUtc)
+            bool tripHasAlreadyStarted = invite.Trip.StartDate.HasValue && invite.Trip.StartDate.Value.Date <= todayUtc;
+            if (tripHasAlreadyStarted)
             {
                 throw new TravelAppConflictException("The invitation has expired.");
             }
@@ -70,7 +72,8 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.AcceptInvitation
             await unitOfWork.Trips.AddParticipantToTripAsync(tripId, currentUserId);
 
             // Mark the invitation as accepted.
-            invite.IsAccepted = true;
+            invite.Status = InvitationStatus.Accepted;
+            invite.RespondedAt = DateTime.UtcNow;
             await unitOfWork.Invitations.UpdateInviteAsync(invite);
 
             // Save both changes together.

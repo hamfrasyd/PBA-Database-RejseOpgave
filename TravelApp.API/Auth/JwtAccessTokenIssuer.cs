@@ -46,11 +46,14 @@ namespace TravelApp.API.Auth
                 expires: expiresAt.UtcDateTime,
                 signingCredentials: _signingCredentials);
 
-            return new LoginResponse
+            string accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+            LoginResponse response = new LoginResponse
             {
-                AccessToken = new JwtSecurityTokenHandler().WriteToken(token),
+                AccessToken = accessToken,
                 ExpiresAtUtc = expiresAt
             };
+
+            return response;
         }
     }
 }

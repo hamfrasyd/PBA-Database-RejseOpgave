@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace TravelApp.BusinessLogic.Handlers.Reviews.CreateReview
 {
@@ -11,7 +11,7 @@ namespace TravelApp.BusinessLogic.Handlers.Reviews.CreateReview
         public string Content { get; set; } = string.Empty;
 
         /// <summary>Rating of the review.</summary>
-        [Range(1, 5)]
+        [Range(1, 6)]
         public byte Stars { get; set; }
     }
 }

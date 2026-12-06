@@ -31,11 +31,13 @@ namespace TravelApp.API.Auth
         }
 
         /// <summary>Gets or sets whether is admin.</summary>
-        public bool IsAdmin
+        public bool IsSystemAdmin
         {
             get
             {
-                return _httpContextAccessor.HttpContext?.User.IsInRole("Admin") ?? false;
+                bool isSystemAdmin = _httpContextAccessor.HttpContext?.User.IsInRole("SystemAdmin") ?? false;
+
+                return isSystemAdmin;
             }
         }
     }

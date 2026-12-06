@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace TravelApp.BusinessLogic.Handlers.Reviews.UpdateReview
 {
@@ -10,7 +10,7 @@ namespace TravelApp.BusinessLogic.Handlers.Reviews.UpdateReview
         public string? Content { get; set; }
 
         /// <summary>Gets or sets the star rating of the review.</summary>
-        [Range(1, 5)]
+        [Range(1, 6)]
         public byte? Stars { get; set; }
     }
 }

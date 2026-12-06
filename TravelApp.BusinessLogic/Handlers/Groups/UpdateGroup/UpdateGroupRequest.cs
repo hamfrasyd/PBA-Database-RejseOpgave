@@ -1,4 +1,4 @@
-﻿namespace TravelApp.BusinessLogic.Handlers.Groups.UpdateGroup
+namespace TravelApp.BusinessLogic.Handlers.Groups.UpdateGroup
 {
     /// <summary>Contains the data required to update a group.</summary>
     public class UpdateGroupRequest
@@ -8,5 +8,6 @@
 
         /// <summary>Gets or sets the new description of the group.</summary>
         public string? Description { get; set; }
+        public bool? IsPrivate { get; set; }
     }
 }

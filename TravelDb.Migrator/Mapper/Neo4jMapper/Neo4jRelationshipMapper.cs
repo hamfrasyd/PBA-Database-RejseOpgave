@@ -1,4 +1,4 @@
-﻿using Neo4j.Driver;
+using Neo4j.Driver;
 using System.Globalization;
 using TravelDb.Migrator.Models;
 
@@ -14,6 +14,10 @@ public static class Neo4jRelationshipMapper
     {
         var mappings = new[]
         {
+            new Relation("SocialRequest", "User", "SenderId", "SocialRequest", "Id", "Sent_Request"),
+            new Relation("SocialRequest", "SocialRequest", "Id", "User", "ReceiverId", "Received_By"),
+            new Relation("SocialRequest", "SocialRequest", "Id", "Group", "GroupId", "For_Group"),
+            new Relation("UserAccount", "User", "TravelUserId", "UserAccount", "TravelUserId", "Has_Account"),
             new Relation(
                 "TripParticipant",
                 "User", "User_Id",
@@ -121,7 +125,7 @@ public static class Neo4jRelationshipMapper
         {
             string tableName = "dbo." + mapping.Table;
 
-            if (!snapshot.Tables.TryGetValue(tableName, out var rows))
+            if (snapshot.Tables.TryGetValue(tableName, out var rows) is false)
             {
                 throw new InvalidOperationException($"SQL-tabellen mangler: {tableName}");
             }
@@ -134,25 +138,28 @@ public static class Neo4jRelationshipMapper
                 $"MATCH (b:`{mapping.ToLabel}` " +
                 "{id: row.toId}) " +
                 $"MERGE (a)-[r:`{mapping.Type}`]->(b) " +
-                "RETURN count(r) AS total";
+                "SET r += row.properties RETURN count(r) AS total";
 
             foreach (var batch in rows.Chunk(500))
             {
                 var data = batch
                     .Where(row =>
                         row.TryGetValue(mapping.FromColumn, out var from)
-                        && from != null
+                        && from is not null
                         && row.TryGetValue(mapping.ToColumn, out var to)
-                        && to != null).Select(row => new
+                        && to is not null).Select(row => new
                     {
                         fromId = Convert.ToInt64(row[mapping.FromColumn], CultureInfo.InvariantCulture),
 
-                        toId = Convert.ToInt64(row[mapping.ToColumn], CultureInfo.InvariantCulture)
+                        toId = Convert.ToInt64(row[mapping.ToColumn], CultureInfo.InvariantCulture),
+                        properties = row.Where(pair => pair.Key == "Role" || pair.Key == "Position").ToDictionary(pair => pair.Key, pair => Convert.ToInt64(pair.Value, CultureInfo.InvariantCulture))
                     })
                     .ToList();
 
                 if (data.Count == 0)
+                {
                     continue;
+                }
 
                 var cursor = await session.RunAsync(cypher, new { rows = data });
                 var record = await cursor.SingleAsync();
@@ -178,11 +185,5 @@ public static class Neo4jRelationshipMapper
     /// <param name="ToLabel">The node label at the end of the link.</param>
     /// <param name="ToColumn">The column that holds the end node's id.</param>
     /// <param name="Type">The relationship name in Neo4j.</param>
-    private record Relation(
-        string Table,
-        string FromLabel,
-        string FromColumn,
-        string ToLabel,
-        string ToColumn,
-        string Type);
+    private record Relation(string Table, string FromLabel, string FromColumn, string ToLabel, string ToColumn, string Type);
 }

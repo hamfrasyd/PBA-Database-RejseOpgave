@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+using TravelApp.BusinessLogic.Models.Trips;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace TravelApp.BusinessLogic.Handlers.Trips.UpdateTrip
@@ -12,7 +13,9 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.UpdateTrip
         public DateTime? EndDate { get; set; }
 
         /// <summary>Gets or sets a value indicating whether the trip is completed.</summary>
-        public bool? IsCompleted { get; set; }
+        public TripStatus? Status { get; set; }
+        public string? Title { get; set; }
+        public bool? IsPrivate { get; set; }
 
         /// <summary>Gets or sets the planning notes.</summary>
         [StringLength(1024)]

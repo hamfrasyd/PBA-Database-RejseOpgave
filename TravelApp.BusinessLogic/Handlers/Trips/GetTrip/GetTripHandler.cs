@@ -1,4 +1,4 @@
-﻿using TravelApp.BusinessLogic.Auth;
+using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.DTOs.Trips;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Handlers.Trips.ManageTripRelations;
@@ -39,14 +39,18 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.GetTrip
                 throw new TravelAppNotFoundException( $"Trip {tripId} was not found.");
             }
 
-            return new GetTripResponse
+            TripAccessInfoDTO? access = await unitOfWork.Trips.GetAccessInfoAsync(tripId, _currentUser.UserId);
+            bool canSeeNotes = _currentUser.IsSystemAdmin || access?.IsParticipant is true;
+            GetTripResponse response = new GetTripResponse
             {
                 Id = trip.Id,
                 StartDate = trip.StartDate,
                 EndDate = trip.EndDate,
-                IsCompleted = trip.IsCompleted,
-                PlanNotes = trip.PlanNotes,
-                ExperienceNotes = trip.ExperienceNotes,
+                Status = trip.Status,
+                    Title = trip.Title,
+                    IsPrivate = trip.IsPrivate,
+                PlanNotes = canSeeNotes ? trip.PlanNotes : null,
+                ExperienceNotes = canSeeNotes ? trip.ExperienceNotes : null,
 
                 Cities = trip.Cities.Select(city => new GetTripCityResponse
                 {
@@ -56,6 +60,8 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.GetTrip
                     Continent = city.Continent
                 }).ToList()
             };
+
+            return response;
         }
     }
 }

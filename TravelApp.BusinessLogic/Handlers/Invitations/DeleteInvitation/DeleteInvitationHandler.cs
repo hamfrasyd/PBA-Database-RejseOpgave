@@ -1,4 +1,5 @@
-﻿
+using TravelApp.BusinessLogic.Handlers.Invitations;
+
 using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Interfaces;
@@ -39,12 +40,14 @@ namespace TravelApp.BusinessLogic.Handlers.Invitations.DeleteInvitation
             }
 
             // Only pending invitations can be cancelled.
-            if (invite.IsAccepted != null)
+            if (InvitationRules.GetStatus(invite, DateTime.UtcNow) != InvitationStatus.Pending)
             {
                 throw new TravelAppConflictException("Only pending invitations can be cancelled.");
             }
 
-            await unitOfWork.Invitations.DeleteInviteAsync(invite);
+            invite.Status = InvitationStatus.Cancelled;
+            invite.RespondedAt = DateTime.UtcNow;
+            await unitOfWork.Invitations.UpdateInviteAsync(invite);
 
             await unitOfWork.CommitAsync();
         }

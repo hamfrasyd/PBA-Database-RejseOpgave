@@ -1,4 +1,4 @@
-﻿-- Opretter en anmeldelse af en gennemført rejse.
+-- Opretter en anmeldelse af en gennemført rejse.
 -- Kontrollerer at brugeren og rejsen findes, at brugeren deltager, og at bedømmelsen er mellem 1 og 6.
 
 CREATE OR ALTER PROCEDURE dbo.AddReview
@@ -31,7 +31,7 @@ BEGIN
     END;
 
     -- Kontrollér at rejsen er gennemført
-    IF NOT EXISTS (SELECT 1 FROM dbo.Trip WHERE Id = @TripId AND IsCompleted = 1)
+    IF NOT EXISTS (SELECT 1 FROM dbo.Trip WHERE Id = @TripId AND Status = 2)
     BEGIN
         THROW 51004,
             N'Rejsen skal være gennemført før den kan anmeldes.', 1;

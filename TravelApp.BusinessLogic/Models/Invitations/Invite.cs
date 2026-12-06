@@ -13,7 +13,7 @@ namespace TravelApp.BusinessLogic.Models.Invitations
         private Trip? _trip;
         private TravelUser? _receiver;
         private TravelUser? _sender;
-        private bool? _isAccepted;
+        private InvitationStatus _status;
 
         // Properties
         /// <summary>Gets or sets the identifier.</summary>
@@ -55,10 +55,12 @@ namespace TravelApp.BusinessLogic.Models.Invitations
         /// Gets or sets the invitation response.
         /// Null = Pending, true = Accepted, false = Declined.
         /// </summary>
-        public bool? IsAccepted
+        public InvitationStatus Status
         {
-            get { return _isAccepted; }
-            set { _isAccepted = value; }
+            get { return _status; }
+            set { _status = value; }
         }
+        public DateTime ExpiresAt { get; set; }
+        public DateTime? RespondedAt { get; set; }
     }
 }

@@ -61,13 +61,15 @@ namespace TravelApp.DataAccess.SQLRepositories
                 })
                 .ToListAsync();
 
-            return new PagedResultDTO<ActivityDTO>
+            PagedResultDTO<ActivityDTO> page = new PagedResultDTO<ActivityDTO>
             {
                 Items = items,
                 TotalCount = totalCount,
                 PageNumber = pageNumber,
                 PageSize = pageSize
-            }; ;
+            };
+
+            return page;
         }
 
         #endregion

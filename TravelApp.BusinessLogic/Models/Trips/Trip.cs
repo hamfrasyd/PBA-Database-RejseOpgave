@@ -10,7 +10,7 @@ namespace TravelApp.BusinessLogic.Models.Trips
         private int _id;
         private DateTime? _startDate;
         private DateTime? _endDate;
-        private bool _isCompleted;
+        private TripStatus _status;
         private string? _experienceNotes;
         private string? _planNotes;
         private List<TripStop> _tripStops;
@@ -42,11 +42,14 @@ namespace TravelApp.BusinessLogic.Models.Trips
         }
 
         /// <summary>Gets or sets a value indicating whether the trip is completed.</summary>
-        public bool IsCompleted
+        public TripStatus Status
         {
-            get { return _isCompleted; }
-            set { _isCompleted = value; }
+            get { return _status; }
+            set { _status = value; }
         }
+
+        public string Title { get; set; } = string.Empty;
+        public bool IsPrivate { get; set; } = true;
 
         /// <summary>Gets or sets the experience notes.</summary>
         public string? ExperienceNotes

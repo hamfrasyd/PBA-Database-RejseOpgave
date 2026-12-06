@@ -1,3 +1,6 @@
+using TravelApp.BusinessLogic.DTOs.Pagination;
+using TravelApp.BusinessLogic.DTOs.ExternalLocations;
+using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using Microsoft.EntityFrameworkCore;
 using TravelApp.BusinessLogic.DTOs.Locations;
 using TravelApp.BusinessLogic.Interfaces;
@@ -29,10 +32,59 @@ namespace TravelApp.DataAccess.SQLRepositories
 
         #endregion
 
+        public Task<City?> FindExternalCityAsync(int externalCityId)
+        {
+            Task<City?> externalCity = _context.CityEntities.Include(city => city.Country).ThenInclude(country => country!.Continent).FirstOrDefaultAsync(city => city.ExternalCityId == externalCityId);
+
+            return externalCity;
+        }
+
+        public async Task<City> FindOrCreateCityAsync(ImportedCityDTO location)
+        {
+            City? existing = await FindExternalCityAsync(location.ExternalCityId);
+            if (existing is not null)
+            {
+                return existing;
+            }
+
+            bool geographicDataIsMissing = string.IsNullOrWhiteSpace(location.ContinentName) || string.IsNullOrWhiteSpace(location.CountryName) || location.CountryCode.Length != 2;
+            if (geographicDataIsMissing)
+            {
+                throw new TravelAppValidationException("The external city is missing geographic data.");
+            }
+            Continent? continent = await _context.ContinentEntities.FirstOrDefaultAsync(item => item.Name == location.ContinentName);
+            if (continent is null)
+            {
+                continent = new Continent { Name = location.ContinentName };
+                _context.ContinentEntities.Add(continent);
+            }
+            Country? country = await _context.CountryEntities.FirstOrDefaultAsync(item => item.Alpha2Code == location.CountryCode || (item.Alpha2Code == null && item.Name == location.CountryName));
+            if (country is null)
+            {
+                country = new Country { Name = location.CountryName, Alpha2Code = location.CountryCode, Continent = continent };
+                _context.CountryEntities.Add(country);
+            }
+            else
+            {
+                country.Alpha2Code = location.CountryCode;
+            }
+            City? city = await _context.CityEntities.FirstOrDefaultAsync(item => item.ExternalCityId == null && item.Name == location.CityName && item.Country!.Id == country.Id);
+            if (city is null)
+            {
+                city = new City { Name = location.CityName, ExternalCityId = location.ExternalCityId, Country = country };
+                _context.CityEntities.Add(city);
+            }
+            else
+            {
+                city.ExternalCityId = location.ExternalCityId;
+            }
+            return city;
+        }
+
         #region Read - All Cities, Countries & Continents
 
         /// <inheritdoc />
-        public async Task<List<CityDTO>> GetCitiesAsync(GetCitiesFilterDTO filter)
+        public async Task<PagedResultDTO<CityDTO>> GetCitiesAsync(GetCitiesFilterDTO filter)
         {
             IQueryable<City> cities = _context.CityEntities.AsNoTracking();
 
@@ -52,7 +104,8 @@ namespace TravelApp.DataAccess.SQLRepositories
                 ? cities.OrderByDescending(city => city.Name).ThenBy(city => city.Id)
                 : cities.OrderBy(city => city.Name).ThenBy(city => city.Id);
 
-            List<CityDTO> result = await orderedCities.Select(city => new CityDTO
+            int total = await cities.CountAsync();
+            List<CityDTO> result = await orderedCities.Skip((filter.PageNumber - 1) * filter.PageSize).Take(filter.PageSize).Select(city => new CityDTO
             {
                 Id = city.Id,
                 Name = city.Name,
@@ -60,7 +113,9 @@ namespace TravelApp.DataAccess.SQLRepositories
                 })
                 .ToListAsync();
 
-            return result;
+            PagedResultDTO<CityDTO> page = new PagedResultDTO<CityDTO> { Items = result, TotalCount = total, PageNumber = filter.PageNumber, PageSize = filter.PageSize };
+
+            return page;
         }
 
         /// <inheritdoc />

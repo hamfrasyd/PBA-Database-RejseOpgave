@@ -1,4 +1,4 @@
-﻿-- Trin A: Sæt felter der skal være NOT NULL
+-- Trin A: Sæt felter der skal være NOT NULL
 -- OBS. IDENTITY Id-kolonner er allerede NOT NULL i SQL Server.
 
 ALTER TABLE dbo.Continent ALTER COLUMN Name NVARCHAR(64) NOT NULL;
@@ -12,7 +12,7 @@ ALTER TABLE dbo.City ALTER COLUMN Name NVARCHAR(64) NOT NULL;
 ALTER TABLE dbo.Activity ALTER COLUMN City_Id INT NOT NULL;
 ALTER TABLE dbo.Activity ALTER COLUMN Name NVARCHAR(128) NOT NULL;
 
-ALTER TABLE dbo.Trip ALTER COLUMN IsCompleted BIT NOT NULL;
+-- Status is defined as NOT NULL in the Trip creation script.
 
 ALTER TABLE dbo.TripStop ALTER COLUMN City_Id INT NOT NULL;
 ALTER TABLE dbo.TripStop ALTER COLUMN Trip_Id INT NOT NULL;

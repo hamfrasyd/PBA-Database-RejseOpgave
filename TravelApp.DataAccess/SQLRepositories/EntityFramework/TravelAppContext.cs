@@ -87,6 +87,7 @@ namespace TravelApp.DataAccess.SQLRepositories.EntityFramework
             modelBuilder.Entity<Country>(entity =>
             {
                 entity.ToTable("Country", "dbo");
+                entity.Property(item => item.Alpha2Code).HasColumnType("char(2)");
                 entity.HasKey(item => item.Id).HasName("PK_Country");
                 entity.Property<int>("ContinentId").HasColumnName("Continent_Id").IsRequired();
                 entity.Property(item => item.Name).HasMaxLength(64);
@@ -208,10 +209,20 @@ namespace TravelApp.DataAccess.SQLRepositories.EntityFramework
                 entity.Property<int>("TripId").HasColumnName("Trip_Id").IsRequired();
                 entity.Property<int>("ReceiverId").HasColumnName("Receiver_Id").IsRequired();
                 entity.Property<int>("SenderId").HasColumnName("Sender_Id").IsRequired();
-                entity.Property(item => item.IsAccepted).HasColumnName("IsAccepted");
+                entity.Property(item => item.Status).HasConversion<byte>().IsConcurrencyToken();
                 entity.Property(item => item.SendDate).HasColumnName("SendDate").IsRequired();
-                entity.HasIndex("TripId", "ReceiverId").IsUnique().HasFilter("[IsAccepted] IS NULL").HasDatabaseName("UX_Invite_Pending");
-                entity.HasIndex("ReceiverId", nameof(Invite.IsAccepted)).HasDatabaseName("IX_Invite_Receiver");
+                entity.HasIndex("TripId", "ReceiverId").IsUnique().HasFilter("[Status] = 0").HasDatabaseName("UX_Invite_Pending");
+                entity.HasIndex("ReceiverId", nameof(Invite.Status)).HasDatabaseName("IX_Invite_Receiver");
+            });
+
+            modelBuilder.Entity<SocialRequest>(entity =>
+            {
+                entity.ToTable("SocialRequest", "dbo");
+                entity.HasKey(item => item.Id);
+                entity.Property(item => item.Status).HasConversion<byte>().IsConcurrencyToken();
+                entity.HasOne<TravelUser>().WithMany().HasForeignKey(item => item.SenderId).OnDelete(DeleteBehavior.NoAction);
+                entity.HasOne<TravelUser>().WithMany().HasForeignKey(item => item.ReceiverId).OnDelete(DeleteBehavior.NoAction);
+                entity.HasOne<TravelGroup>().WithMany().HasForeignKey(item => item.GroupId).OnDelete(DeleteBehavior.Cascade);
             });
 
             modelBuilder.Entity<TravelGroup>(entity =>
@@ -373,7 +384,7 @@ namespace TravelApp.DataAccess.SQLRepositories.EntityFramework
                 .WithMany(principal => principal.Reviews)
                 .HasForeignKey("UserId")
                 .IsRequired()
-                .OnDelete(DeleteBehavior.NoAction)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("FK_Review_User_UserId");
 
             modelBuilder.Entity<Post>()
@@ -381,7 +392,7 @@ namespace TravelApp.DataAccess.SQLRepositories.EntityFramework
                 .WithMany(principal => principal.Posts)
                 .HasForeignKey("UserId")
                 .IsRequired()
-                .OnDelete(DeleteBehavior.NoAction)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("FK_Post_User_UserId");
 
             modelBuilder.Entity<Friendship>()

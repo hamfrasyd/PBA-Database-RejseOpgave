@@ -1,4 +1,4 @@
-﻿
+
 using TravelApp.BusinessLogic.Auth;
 using TravelApp.BusinessLogic.DTOs.Reviews;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
@@ -24,15 +24,17 @@ namespace TravelApp.BusinessLogic.Handlers.Reviews
         /// <summary>Retrieves reviews for a trip with optional filtering and sorting.</summary>
         public async Task<List<GetReviewsResponse>> GetAllReviewsAsync(int tripId, byte? stars)
         {
-            if (stars.HasValue && (stars.Value < 1 || stars.Value > 5))
+            bool starsAreOutsideAllowedRange = stars.HasValue && (stars.Value < 1 || stars.Value > 6);
+            if (starsAreOutsideAllowedRange)
             {
-                throw new TravelAppValidationException("Stars must be between 1 and 5.");
+                throw new TravelAppValidationException("Stars must be between 1 and 6.");
             }
 
             await using IUnitOfWork unitOfWork = _unitOfWorkFactory.Create();
 
+            await TravelApp.BusinessLogic.Handlers.Trips.ManageTripRelations.TripAccessHelper.EnsureCanViewAsync(unitOfWork, tripId, _currentUser);
             List<ReviewSummaryDTO> reviews = await unitOfWork.Reviews.GetAllReviewsAsync(tripId, stars);
-            return reviews.Select(review => new GetReviewsResponse
+            List<GetReviewsResponse> responses = reviews.Select(review => new GetReviewsResponse
             {
                 Id = review.Id,
                 Content = review.Content,
@@ -41,6 +43,8 @@ namespace TravelApp.BusinessLogic.Handlers.Reviews
                 FirstName = review.FirstName,
                 LastName = review.LastName
             }).ToList();
+
+            return responses;
         }
     }
 }

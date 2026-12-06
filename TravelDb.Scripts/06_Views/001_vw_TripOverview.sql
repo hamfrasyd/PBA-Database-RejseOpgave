@@ -1,4 +1,4 @@
-﻿-- Viser hver rejse med status, gruppe, deltagere, byer og anmeldelser.
+-- Viser hver rejse med status, gruppe, deltagere, byer og anmeldelser.
 -- Test: SELECT * FROM dbo.vw_TripOverview;
 
 CREATE OR ALTER VIEW dbo.vw_TripOverview
@@ -10,7 +10,9 @@ SELECT
     DATEDIFF(DAY, Trip.StartDate, Trip.EndDate) + 1 AS DurationDays,
 
     CASE
-        WHEN Trip.IsCompleted = 1 THEN N'Gennemført'
+        WHEN Trip.Status = 2 THEN N'Gennemført'
+        WHEN Trip.Status = 1 THEN N'Igang'
+        WHEN Trip.Status = 3 THEN N'Aflyst'
         ELSE N'Planlagt'
     END AS TripStatus,
 
@@ -43,7 +45,7 @@ OUTER APPLY (
         STRING_AGG(
             CAST(City.Name AS NVARCHAR(MAX)),
             N', '
-        ) WITHIN GROUP (ORDER BY City.Name) AS Cities
+        ) WITHIN GROUP (ORDER BY TripStop.Position, City.Id) AS Cities
     FROM dbo.TripStop AS TripStop
     JOIN dbo.City AS City
         ON City.Id = TripStop.City_Id

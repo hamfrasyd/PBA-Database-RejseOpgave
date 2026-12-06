@@ -30,13 +30,15 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.TripActivities
 
             List<TripActivityDTO> activities = await unitOfWork.Trips.GetActivitiesnTripAsync(tripId);
 
-            return activities.Select(activity => new GetActivityResponse
+            List<GetActivityResponse> responses = activities.Select(activity => new GetActivityResponse
             {
                 Id = activity.Id,
                 CityId = activity.CityId,
                 Name = activity.Name,
                 Description = activity.Description
             }).ToList();
+
+            return responses;
         }
 
         /// <summary>Adds an activity to a trip.</summary>
@@ -59,7 +61,7 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.TripActivities
             }
 
             bool cityIsOnTrip = relations.CityIds.Contains(activity.CityId);
-            if (!cityIsOnTrip)
+            if (cityIsOnTrip is false)
             {
                 throw new TravelAppValidationException("Add the activity's city to the trip first.");
             }
@@ -89,7 +91,7 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.TripActivities
             }
 
             bool exists = relations.Activities.Any(activity => activity.Id == activityId);
-            if (!exists)
+            if (exists is false)
             {
                 throw new TravelAppNotFoundException("Activity is not part of the trip.");
             }

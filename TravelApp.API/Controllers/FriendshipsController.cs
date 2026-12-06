@@ -24,14 +24,15 @@ namespace TravelApp.API.Controllers
         [HttpGet("users/{userId:int}")]
         [ProducesResponseType(typeof(List<GetFriendsResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<List<GetFriendsResponse>>> GetFriends([FromRoute] int userId, [FromServices] GetFriendsHandler getFriendsHandler)
         {
             List<GetFriendsResponse> response = await getFriendsHandler.GetFriendsAsync(userId);
+            ActionResult<List<GetFriendsResponse>> actionResult = Ok(response);
 
-            return Ok(response);
+            return actionResult;
         }
 
         #endregion
@@ -46,14 +47,15 @@ namespace TravelApp.API.Controllers
         [HttpGet("{friendshipId:int}")]
         [ProducesResponseType(typeof(GetFriendshipResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<GetFriendshipResponse>> GetFriendship([FromRoute] int friendshipId, [FromServices] GetFriendshipHandler getFriendshipHandler)
         {
             GetFriendshipResponse response = await getFriendshipHandler.GetFriendshipAsync(friendshipId);
+            ActionResult<GetFriendshipResponse> actionResult = Ok(response);
 
-            return Ok(response);
+            return actionResult;
         }
 
         #endregion
@@ -67,15 +69,16 @@ namespace TravelApp.API.Controllers
         // POST api/friendships/users/{friendUserId}
         [HttpPost("users/{friendUserId:int}")]
         [ProducesResponseType(typeof(AddFriendResponse), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<AddFriendResponse>> AddFriend([FromRoute] int friendUserId, [FromServices] AddFriendHandler addFriendHandler)
         {
             AddFriendResponse response = await addFriendHandler.AddFriendAsync(friendUserId);
+            ActionResult<AddFriendResponse> actionResult = Created($"/api/social-requests/{response.Id}", response);
 
-            return Created($"/api/friendships/{response.Id}", response);
+            return actionResult;
         }
 
         #endregion
@@ -90,14 +93,16 @@ namespace TravelApp.API.Controllers
         [HttpDelete("{friendshipId:int}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> RemoveFriend([FromRoute] int friendshipId, [FromServices] RemoveFriendHandler removeFriendHandler)
         {
             await removeFriendHandler.RemoveFriendAsync(friendshipId);
 
-            return NoContent();
+            IActionResult response = NoContent();
+
+            return response;
         }
 
         #endregion

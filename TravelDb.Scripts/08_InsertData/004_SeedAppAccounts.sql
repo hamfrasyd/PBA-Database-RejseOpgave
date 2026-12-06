@@ -33,7 +33,7 @@ BEGIN TRY
             N'oliver.test',
             N'OLIVER.TEST',
             N'AQAAAAIAAYagAAAAEKEGH5emS9mq/92psze05c3F2p2kCjCI4ej18SYpEDWKWia54fYIukmekaUSoFEQ1Q==',
-            N'Admin'
+            N'SystemAdmin'
         );
     END;
 

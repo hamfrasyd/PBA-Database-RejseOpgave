@@ -1,4 +1,4 @@
-﻿-- Opretter et samlet testsæt: geografi, 100 brugere, 25 grupper og 100 rejser.
+-- Opretter et samlet testsæt: geografi, 100 brugere, 25 grupper og 100 rejser.
 -- Tilføjer også deltagere, aktiviteter, 100 venskaber, 50 opslag og 50 anmeldelser.
 -- Hver kørsel tilføjer et nyt testsæt, men genbruger eksisterende geografiske data.
 
@@ -245,7 +245,7 @@ BEGIN TRY
         SET @TripEndDate = DATEADD(DAY, 2 + (@TripNumber % 8), @TripStartDate);
 
         -- Gennemførelse sættes senere, når triggers kan finde deltagere og byer.
-        INSERT INTO dbo.Trip (StartDate, EndDate, IsCompleted, ExperienceNotes, PlanNotes)
+        INSERT INTO dbo.Trip (StartDate, EndDate, Status, ExperienceNotes, PlanNotes)
         VALUES (
             @TripStartDate,
             @TripEndDate,
@@ -351,7 +351,7 @@ BEGIN TRY
 
     -- Nu kan achievement-triggers behandle de 60 gennemførte rejser korrekt.
     UPDATE Trip
-    SET IsCompleted = 1
+    SET Status = 2
     FROM dbo.Trip AS Trip
     JOIN @InsertedTrips AS InsertedTrip
         ON InsertedTrip.TripId = Trip.Id

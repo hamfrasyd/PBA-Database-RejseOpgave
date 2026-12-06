@@ -1,3 +1,5 @@
+using Microsoft.Data.SqlClient;
+using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using TravelApp.BusinessLogic.Interfaces;
@@ -35,18 +37,18 @@ namespace TravelApp.DataAccess.UnitOfWork
 
         /// <inheritdoc/>
         public IInvitationRepository Invitations { get; }
+        public ISocialRequestRepository SocialRequests { get; }
 
         /// <summary>
         /// Initializes a new instance of the SQL unit of work with the specified database connection and logger.
         /// </summary>
         /// <param name="connectionString">The connection string used to configure the SQL Server data context.</param>
         /// <param name="logger">The logger used to record unit-of-work activity and diagnostics.</param>
-        public SqlUnitOfWork(string connectionString, ILogger<SqlUnitOfWork> logger)
+        public SqlUnitOfWork(IDbContextFactory<TravelAppContext> contextFactory, ILogger<SqlUnitOfWork> logger)
         {
             _logger = logger;
 
-            DbContextOptions<TravelAppContext> options = new DbContextOptionsBuilder<TravelAppContext>().UseSqlServer(connectionString).Options;
-            _context = new TravelAppContext(options);
+            _context = contextFactory.CreateDbContext();
 
             Achievements = new SqlAchievementRepository(_context);
             Activities = new SqlActivitiesRepository(_context);
@@ -58,6 +60,7 @@ namespace TravelApp.DataAccess.UnitOfWork
             Reviews = new SqlReviewRepository(_context);
             Friendships = new SqlFriendshipRepository(_context);
             Invitations = new SqlInvitationRepository(_context);
+            SocialRequests = new SqlSocialRequestRepository(_context);
         }
 
         /// <summary>Persists all pending EF Core changes as one atomic database save.</summary>
@@ -75,6 +78,16 @@ namespace TravelApp.DataAccess.UnitOfWork
                 }
 
                 _logger.LogDebug("Committed {ChangedEntities} TravelDB entities.", changedEntities);
+            }
+            catch (DbUpdateConcurrencyException exception)
+            {
+                _logger.LogWarning(exception, "Concurrency conflict while saving TravelDB changes.");
+                throw new TravelAppConflictException("The data was changed by another operation.");
+            }
+            catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 or 547 })
+            {
+                _logger.LogWarning(exception, "Database constraint conflict while saving TravelDB changes.");
+                throw new TravelAppConflictException("The operation conflicts with existing data or a database constraint.");
             }
             catch (Exception exception)
             {

@@ -30,31 +30,8 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.AddTripParticipant
         /// <exception cref="TravelAppConflictException">Thrown when the user is already participating.</exception>
         public async Task AddTripParticipantAsync(int tripId, int userId)
         {
-            await using IUnitOfWork unitOfWork = _unitOfWorkFactory.Create();
-
-            await TripAccessHelper.EnsureCanModifyAsync(unitOfWork, tripId, _currentUser);
-
-            TravelUser? user = await unitOfWork.Users.GetByIdAsync(userId);
-            if (user is null)
-            {
-                throw new TravelAppNotFoundException($"User {userId} was not found.");
-            }
-
-            TripRelationsDTO? relations = await unitOfWork.Trips.GetRelationsAsync(tripId);
-            if (relations is null)
-            {
-                throw new TravelAppNotFoundException($"Trip {tripId} was not found.");
-            }
-
-            bool userIsParticipating = relations.ParticipantIds.Contains(userId);
-            if (userIsParticipating)
-            {
-                throw new TravelAppConflictException("User is already participating.");
-            }
-
-            await unitOfWork.Trips.AddParticipantToTripAsync(tripId, userId);
-
-            await unitOfWork.CommitAsync();
+            var handler = new TravelApp.BusinessLogic.Handlers.Invitations.SendInvitation.CreateInvitationHandler(_unitOfWorkFactory, _currentUser);
+            await handler.SendInvitationAsync(tripId, userId);
         }
     }
 }

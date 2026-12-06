@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using TravelApp.BusinessLogic.DTOs.Reviews;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 using TravelApp.BusinessLogic.Interfaces.Repository_Interfaces;
@@ -43,7 +43,7 @@ namespace TravelApp.DataAccess.SQLRepositories
         public async Task<List<ReviewSummaryDTO>> GetAllReviewsAsync(int tripId, byte? stars)
         {
             IQueryable<Review> reviews = _context.ReviewEntities.AsNoTracking()
-                .Where(review => review.Trip!.Id == tripId && review.Trip.IsCompleted);
+                .Where(review => review.Trip!.Id == tripId && review.Trip.Status == TripStatus.Completed);
             if (stars.HasValue)
             {
                 reviews = reviews.Where(review =>review.Stars == stars.Value);
@@ -72,7 +72,7 @@ namespace TravelApp.DataAccess.SQLRepositories
         public async Task<ReviewDetailsDTO?> GetReviewByIdAsync(int reviewId)
         {
             ReviewDetailsDTO? review = await _context.ReviewEntities
-                .AsNoTracking().Where(review => review.Id == reviewId && review.Trip!.IsCompleted)
+                .AsNoTracking().Where(review => review.Id == reviewId && review.Trip!.Status == TripStatus.Completed)
                 .Select(review => new ReviewDetailsDTO
                 {
                     Id = review.Id,
@@ -108,14 +108,15 @@ namespace TravelApp.DataAccess.SQLRepositories
             {
                 review.Stars = update.Stars.Value;
             }
+            review.UpdatedAt = DateTime.UtcNow;
         }
 
         /// <summary>Retrieves the author ID of a review.</summary>
         public async Task<int?> GetReviewAuthorIdAsync(int reviewId)
         {
-            return await _context.ReviewEntities
-                .AsNoTracking().Where(review => review.Id == reviewId).Select(review => (int?)review.User!.Id)
-                .FirstOrDefaultAsync();
+            int? authorId = await _context.ReviewEntities.AsNoTracking().Where(review => review.Id == reviewId).Select(review => (int?)review.User!.Id).FirstOrDefaultAsync();
+
+            return authorId;
         }
         #endregion
 

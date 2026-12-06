@@ -1,4 +1,4 @@
-﻿
+
 using Azure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,17 +27,18 @@ namespace TravelApp.API.Controllers
         /// <exception cref="TravelAppValidationException">Thrown when the city does not exist.</exception>
         // POST api/activities
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SystemAdmin")]
         [ProducesResponseType(typeof(CreateActivityResponse), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<CreateActivityResponse>> CreateActivity([FromBody] CreateActivityRequest request, [FromServices] CreateActivityHandler createActivityHandler)
         {
             CreateActivityResponse createdActivity = await createActivityHandler.CreateActivityAsync(request);
+            ActionResult<CreateActivityResponse> response = Created($"/api/activities/{createdActivity.Id}", createdActivity);
 
-            return Created($"/api/activities/{createdActivity.Id}", createdActivity);
+            return response;
         }
 
         #endregion
@@ -53,12 +54,13 @@ namespace TravelApp.API.Controllers
         [HttpGet("cities/{cityId:int}")]
         [AllowAnonymous]
         [ProducesResponseType(typeof(List<GetAllActivitiesByCityResponse>), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<List<GetAllActivitiesByCityResponse>>> GetActivitiesByCity([FromRoute] int cityId, [FromServices] GetAllActivitiesByCityHandler getActivitiesByCityHandler, [FromQuery] int pageNumber = 1)
         {
             PagedResultDTO<GetAllActivitiesByCityResponse> result = await getActivitiesByCityHandler.GetActivitiesByCityIdAsync(cityId, pageNumber);
+            ActionResult<List<GetAllActivitiesByCityResponse>> response = Ok(result);
 
-            return Ok(result);
+            return response;
         }
 
         #endregion
@@ -74,13 +76,14 @@ namespace TravelApp.API.Controllers
         [HttpGet("{activityId:int}")]
         [AllowAnonymous]
         [ProducesResponseType(typeof(GetActivityResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<GetActivityResponse>> GetActivity([FromRoute] int activityId, [FromServices] GetActivityHandler getActivityHandler)
         {
             GetActivityResponse result = await getActivityHandler.GetActivityAsync(activityId);
+            ActionResult<GetActivityResponse> response = Ok(result);
 
-            return Ok(result);
+            return response;
         }
 
         #endregion
@@ -96,18 +99,19 @@ namespace TravelApp.API.Controllers
         /// <exception cref="TravelAppValidationException">Thrown when the city does not exist, or when the name and description are both null.</exception>
         // PUT api/activities/{activityId}
         [HttpPut("{activityId:int}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SystemAdmin")]
         [ProducesResponseType(typeof(UpdateActivityResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<UpdateActivityResponse>> UpdateActivity([FromRoute] int activityId, [FromBody] UpdateActivityRequest request, [FromServices] UpdateActivityHandler updateActivityHandler)
         {
             UpdateActivityResponse updatedActivity = await updateActivityHandler.UpdateActivityAsync(activityId, request);
+            ActionResult<UpdateActivityResponse> response = Ok(updatedActivity);
 
-            return Ok(updatedActivity);
+            return response;
         }
 
         #endregion
@@ -121,17 +125,19 @@ namespace TravelApp.API.Controllers
         /// <exception cref="TravelAppNotFoundException">Thrown when the activity does not exist.</exception>
         // DELETE api/activities/{activityId}
         [HttpDelete("{activityId:int}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SystemAdmin")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteActivity([FromRoute] int activityId, [FromServices] DeleteActivityHandler deleteActivityHandler)
         {
             await deleteActivityHandler.DeleteActivityAsync(activityId);
 
-            return NoContent();
+            IActionResult response = NoContent();
+
+            return response;
         }
 
         #endregion

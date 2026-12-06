@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using TravelApp.BusinessLogic.DatabaseSelection;
+using TravelApp.BusinessLogic.Handlers.Accounts.ChangePassword;
 using TravelApp.BusinessLogic.Handlers.Accounts.Login;
 using TravelApp.BusinessLogic.Handlers.Accounts.Register;
 using TravelApp.BusinessLogic.Handlers.Achievements.GetAchievementDefinitions;
@@ -10,6 +11,12 @@ using TravelApp.BusinessLogic.Handlers.Activities.GetActivity;
 using TravelApp.BusinessLogic.Handlers.Activities.GetAllActivitiesByCity;
 using TravelApp.BusinessLogic.Handlers.Activities.UpdateActivity;
 using TravelApp.BusinessLogic.Handlers.DatabaseSelection.GetDatabaseProviders;
+using TravelApp.BusinessLogic.Handlers.ExternalLocations;
+using TravelApp.BusinessLogic.Handlers.ExternalLocations.SearchExternalCities;
+using TravelApp.BusinessLogic.Handlers.Friendships.AddFriend;
+using TravelApp.BusinessLogic.Handlers.Friendships.GetFriends;
+using TravelApp.BusinessLogic.Handlers.Friendships.GetFriendship;
+using TravelApp.BusinessLogic.Handlers.Friendships.RemoveFriend;
 using TravelApp.BusinessLogic.Handlers.Group;
 using TravelApp.BusinessLogic.Handlers.Groups;
 using TravelApp.BusinessLogic.Handlers.Groups.AddGroupMembers;
@@ -19,6 +26,14 @@ using TravelApp.BusinessLogic.Handlers.Groups.DeleteGroup;
 using TravelApp.BusinessLogic.Handlers.Groups.RemoveGroupTrips;
 using TravelApp.BusinessLogic.Handlers.Groups.UpdateGroup;
 using TravelApp.BusinessLogic.Handlers.Groups.UpdateGroupMember;
+using TravelApp.BusinessLogic.Handlers.Invitations;
+using TravelApp.BusinessLogic.Handlers.Invitations.AcceptInvitation;
+using TravelApp.BusinessLogic.Handlers.Invitations.DeleteInvitation;
+using TravelApp.BusinessLogic.Handlers.Invitations.GetInvitations;
+using TravelApp.BusinessLogic.Handlers.Invitations.GetInvitesById;
+using TravelApp.BusinessLogic.Handlers.Invitations.RejectInvitation;
+using TravelApp.BusinessLogic.Handlers.Invitations.SendGroupInvitations;
+using TravelApp.BusinessLogic.Handlers.Invitations.SendInvitation;
 using TravelApp.BusinessLogic.Handlers.Locations.CreateCity;
 using TravelApp.BusinessLogic.Handlers.Locations.GetCities;
 using TravelApp.BusinessLogic.Handlers.Locations.GetCity;
@@ -47,22 +62,11 @@ using TravelApp.BusinessLogic.Handlers.Trips.TripActivities;
 using TravelApp.BusinessLogic.Handlers.Trips.TripCity;
 using TravelApp.BusinessLogic.Handlers.Trips.TripParticipants;
 using TravelApp.BusinessLogic.Handlers.Trips.UpdateTrip;
+using TravelApp.BusinessLogic.Handlers.Users;
 using TravelApp.BusinessLogic.Handlers.Users.DeleteUser;
 using TravelApp.BusinessLogic.Handlers.Users.GetAllUserProfiles;
 using TravelApp.BusinessLogic.Handlers.Users.GetUserProfile;
 using TravelApp.BusinessLogic.Handlers.Users.UpdateUser;
-
-using TravelApp.BusinessLogic.Handlers.Friendships.AddFriend;
-using TravelApp.BusinessLogic.Handlers.Friendships.GetFriendship;
-using TravelApp.BusinessLogic.Handlers.Friendships.GetFriends;
-using TravelApp.BusinessLogic.Handlers.Friendships.RemoveFriend;
-using TravelApp.BusinessLogic.Handlers.Invitations.SendInvitation;
-using TravelApp.BusinessLogic.Handlers.Invitations.GetInvitations;
-using TravelApp.BusinessLogic.Handlers.Invitations.GetInvitesById;
-using TravelApp.BusinessLogic.Handlers.Invitations.AcceptInvitation;
-using TravelApp.BusinessLogic.Handlers.Invitations.RejectInvitation;
-using TravelApp.BusinessLogic.Handlers.Invitations.DeleteInvitation;
-using TravelApp.BusinessLogic.Handlers.Invitations.SendGroupInvitations;
 
 namespace TravelApp.BusinessLogic.DependencyInjection
 {
@@ -99,6 +103,7 @@ namespace TravelApp.BusinessLogic.DependencyInjection
         private static void RegisterAccounts(IServiceCollection services)
         {
             services.AddScoped<LoginHandler>();
+            services.AddScoped<ChangePasswordHandler>();
             services.AddScoped<RegisterHandler>();
         }
 
@@ -130,6 +135,7 @@ namespace TravelApp.BusinessLogic.DependencyInjection
         {
             services.AddScoped<DeleteUserHandler>();
             services.AddScoped<GetUserProfileHandler>();
+            services.AddScoped<UserTravelHandler>();
             services.AddScoped<GetAllUserProfilesHandler>();
             services.AddScoped<UpdateUserHandler>();
         }
@@ -145,6 +151,7 @@ namespace TravelApp.BusinessLogic.DependencyInjection
             services.AddScoped<TripActivitiesHandler>();
             services.AddScoped<TripCityHandler>();
             services.AddScoped<TripParticipantsHandler>();
+            services.AddScoped<SetTripRoleHandler>();
             services.AddScoped<AddTripParticipantHandler>();
             services.AddScoped<RemoveTripParticipantHandler>();
         }
@@ -161,6 +168,7 @@ namespace TravelApp.BusinessLogic.DependencyInjection
         private static void RegisterGroups(IServiceCollection services)
         {
             services.AddScoped<GetGroupsHandler>();
+            services.AddScoped<ManageGroupMembershipHandler>();
             services.AddScoped<GetGroupHandler>();
             services.AddScoped<CreateGroupHandler>();
             services.AddScoped<AddGroupMembersHandler>();
@@ -190,6 +198,10 @@ namespace TravelApp.BusinessLogic.DependencyInjection
         private static void RegisterInvitations(IServiceCollection services)
         {
             services.AddScoped<CreateInvitationHandler>();
+            services.AddScoped<GetExternalCityAndCountryHandler>();
+            services.AddScoped<SearchExternalCitiesHandler>();
+            services.AddScoped<ImportExternalCityHandler>();
+            services.AddScoped<SocialRequestsHandler>();
             services.AddScoped<GetInvitationByIdHandler>();
             services.AddScoped<GetPendingInvitationsHandler>();
             services.AddScoped<AcceptInvitationHandler>();

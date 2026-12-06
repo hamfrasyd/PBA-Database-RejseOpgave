@@ -6,7 +6,9 @@
         /// <summary>Checks whether the password meets the length requirement.</summary>
         public static bool IsValid(string? password)
         {
-            return password is { Length: >= 15 and <= 64 };
+            bool passwordHasRequiredLength = password is { Length: >= 15 and <= 64 };
+
+            return passwordHasRequiredLength;
         }
     }
 }

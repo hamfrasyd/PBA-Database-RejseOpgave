@@ -5,6 +5,7 @@ namespace TravelApp.BusinessLogic.Models.Trips
     /// <summary>Links a user to a trip.</summary>
     public class TripParticipant
     {
+        public TripRole Role { get; set; } = TripRole.Participant;
         // Fields
         private Trip? _trip;
         private TravelUser? _user;

@@ -1,4 +1,4 @@
-﻿using TravelApp.BusinessLogic.DTOs.Groups;
+using TravelApp.BusinessLogic.DTOs.Groups;
 using TravelApp.BusinessLogic.Models.Groups;
 
 namespace TravelApp.BusinessLogic.Interfaces
@@ -13,7 +13,7 @@ namespace TravelApp.BusinessLogic.Interfaces
         public Task<TravelGroupDTO?> GetGroupByIdAsync(int id);
 
         ///<summary>Creates a new travel group with no members and trips.</summary>
-        public Task<TravelGroup> CreateGroupAsync(TravelGroupDTO group);
+        public Task<TravelGroup> CreateGroupAsync(TravelGroupDTO group, int ownerId);
 
         ///<summary>Adds members to an existing group</summary>
         public Task AddGroupMembersAsync(int groupId, List<int> groupMembers);
@@ -38,5 +38,6 @@ namespace TravelApp.BusinessLogic.Interfaces
 
         /// <summary>Retrieves the user IDs of all group members.</summary>
         Task<List<int>> GetMemberIdsAsync(int groupId);
+        Task SetMemberRoleAsync(int groupId, int userId, GroupRole role);
     }
 }

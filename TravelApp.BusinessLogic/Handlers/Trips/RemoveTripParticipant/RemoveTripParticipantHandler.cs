@@ -31,7 +31,22 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.RemoveTripParticipant
         {
             await using IUnitOfWork unitOfWork = _unitOfWorkFactory.Create();
 
-            await TripAccessHelper.EnsureCanModifyAsync(unitOfWork, tripId, _currentUser);
+            if (userId != _currentUser.UserId)
+            {
+                await TripAccessHelper.EnsureCanModifyAsync(unitOfWork, tripId, _currentUser);
+            }
+
+            TripAccessInfoDTO? targetAccess = await unitOfWork.Trips.GetAccessInfoAsync(tripId, userId);
+            if (targetAccess?.IsOwner is true)
+            {
+                throw new TravelAppConflictException("Transfer trip ownership before removing the owner.");
+            }
+
+            bool tripAdminRemovedBySomeoneElse = targetAccess?.IsTripAdmin is true && userId != _currentUser.UserId;
+            if (tripAdminRemovedBySomeoneElse)
+            {
+                await TripAccessHelper.EnsureOwnerAsync(unitOfWork, tripId, _currentUser);
+            }
 
             TripRelationsDTO? relations = await unitOfWork.Trips.GetRelationsAsync(tripId);
             if (relations is null)

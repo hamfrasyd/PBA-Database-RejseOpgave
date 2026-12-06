@@ -1,4 +1,4 @@
-﻿
+
 using MongoDB.Bson;
 using TravelDb.Migrator.Models;
 using static TravelDb.Migrator.Mapper.MongoMapper.SqlMapping;
@@ -21,14 +21,16 @@ public static class CityMapper
         var continent = Find(snapshot, "Continent", Id(country, "Continent_Id"));
 
         // Bygger et dokument med by, land og kontinent.
-        return new BsonDocument
+        BsonDocument cityDocument = new BsonDocument
         {
             ["cityId"] = cityId,
             ["name"] = Value(city, "Name"),
+            ["externalCityId"] = Value(city, "ExternalCityId"),
             ["country"] = new BsonDocument
             {
                 ["countryId"] = Id(country),
                 ["name"] = Value(country, "Name"),
+                ["alpha2Code"] = Value(country, "Alpha2Code"),
                 ["continent"] = new BsonDocument
                 {
                     ["continentId"] = Id(continent),
@@ -36,6 +38,8 @@ public static class CityMapper
                 }
             }
         };
+
+        return cityDocument;
     }
 
     /// <summary>Creates one document for each city, including its activities.</summary>

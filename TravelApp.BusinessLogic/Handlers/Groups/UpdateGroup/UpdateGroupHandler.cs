@@ -1,4 +1,7 @@
-﻿using System;
+using TravelApp.BusinessLogic.Auth;
+using TravelApp.BusinessLogic.Handlers.Groups;
+using TravelApp.BusinessLogic.Models.Groups;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using TravelApp.BusinessLogic.DTOs.Groups;
@@ -12,39 +15,46 @@ namespace TravelApp.BusinessLogic.Handlers.Groups.UpdateGroup
     public class UpdateGroupHandler
     {
         private readonly IUnitOfWorkFactory _unitOfWorkFactory;
+        private readonly ICurrentUser _currentUser;
 
         /// <summary>Initializes a new UpdatePostHandler instance.</summary>
-        public UpdateGroupHandler(IUnitOfWorkFactory unitOfWorkFactory)
+        public UpdateGroupHandler(IUnitOfWorkFactory unitOfWorkFactory, ICurrentUser currentUser)
         {
             _unitOfWorkFactory = unitOfWorkFactory;
+            _currentUser = currentUser;
         }
 
         /// <summary>Updates a group</summary>
         /// <exception cref="TravelAppValidationException">Thrown when no field is provided or the name or description is empty.</exception>
         public async Task UpdateGroupAsync(int groupId, UpdateGroupRequest request)
         {
-            if (request.Name is null && request.Description is null)
+            bool noFieldWasProvided = request.Name is null && request.Description is null && request.IsPrivate is null;
+            if (noFieldWasProvided)
             {
                 throw new TravelAppValidationException("At least one field must be provided.");
             }
 
-            if (request.Name is not null && string.IsNullOrWhiteSpace(request.Name))
+            bool nameIsPresentButEmpty = request.Name is not null && string.IsNullOrWhiteSpace(request.Name);
+            if (nameIsPresentButEmpty)
             {
                 throw new TravelAppValidationException("Group name cannot be empty.");
             }
 
-            if (request.Description is not null && string.IsNullOrWhiteSpace(request.Description))
+            bool descriptionIsPresentButEmpty = request.Description is not null && string.IsNullOrWhiteSpace(request.Description);
+            if (descriptionIsPresentButEmpty)
             {
                 throw new TravelAppValidationException("Group description cannot be empty.");
             }
 
             await using IUnitOfWork unitOfWork = _unitOfWorkFactory.Create();
+            await GroupRules.RequireManagerAsync(unitOfWork, groupId, _currentUser);
 
             await unitOfWork.Groups.UpdateGroupAsync(new UpdateTravelGroupDTO
             {
                 Id = groupId,
                 Name = request.Name?.Trim(),
-                Description = request.Description?.Trim()
+                Description = request.Description?.Trim(),
+                IsPrivate = request.IsPrivate
             });
 
             await unitOfWork.CommitAsync();

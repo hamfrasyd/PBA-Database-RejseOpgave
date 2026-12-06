@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TravelApp.API.ExceptionFilters;
@@ -28,20 +28,18 @@ namespace TravelApp.API.Controllers
         // POST api/trips/{tripId}/invitations/users/{userId}
         [HttpPost("/api/trips/{tripId:int}/invitations/users/{userId:int}")]
         [ProducesResponseType(typeof(CreateInvitationHandler), StatusCodes.Status201Created)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<SendInvitationResponse>> SendInvitation(
-            [FromRoute] int tripId,
-            [FromRoute] int userId,
-            [FromServices] CreateInvitationHandler createInvitationHandler)
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<SendInvitationResponse>> SendInvitation([FromRoute] int tripId, [FromRoute] int userId, [FromServices] CreateInvitationHandler createInvitationHandler)
         {
             SendInvitationResponse result = await createInvitationHandler.SendInvitationAsync(tripId, userId);
+            ActionResult<SendInvitationResponse> response = Created($"/api/invitations/{result.Id}", result);
 
-            return Created($"/api/invitations/{result.Id}", result);
+            return response;
         }
 
         #endregion
@@ -55,15 +53,16 @@ namespace TravelApp.API.Controllers
         /// <returns>The number of created and skipped invitations.</returns>
         [HttpPost("/api/trips/{tripId:int}/invitations/groups/{groupId:int}")]
         [ProducesResponseType(typeof(SendGroupInvitationsResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<ActionResult<SendGroupInvitationsResponse>>
-            SendGroupInvitations([FromRoute] int tripId, [FromRoute] int groupId, [FromServices] SendGroupInvitationsHandler handler)
+        public async Task<ActionResult<SendGroupInvitationsResponse>> SendGroupInvitations([FromRoute] int tripId, [FromRoute] int groupId, [FromServices] SendGroupInvitationsHandler handler)
         {
             SendGroupInvitationsResponse result = await handler.SendGroupInvitationsAsync(tripId, groupId);
-            return Ok(result);
+            ActionResult<SendGroupInvitationsResponse> response = Ok(result);
+
+            return response;
         }
 
         #endregion
@@ -78,8 +77,9 @@ namespace TravelApp.API.Controllers
             GetMyPendingInvitations([FromServices] GetPendingInvitationsHandler handler)
         {
             List<GetMyPendingInvitationResponse> invitations = await handler.GetInvitesByReciever();
+            ActionResult<List<GetMyPendingInvitationResponse>> response = Ok(invitations);
 
-            return Ok(invitations);
+            return response;
         }
 
         #endregion
@@ -93,15 +93,13 @@ namespace TravelApp.API.Controllers
             StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<ActionResult<GetInvitationResponse>>
-            GetInvitationById(
-                [FromRoute] int invitationId,
-                [FromServices] GetInvitationByIdHandler handler)
+        public async Task<ActionResult<GetInvitationResponse>> GetInvitationById([FromRoute] int invitationId, [FromServices] GetInvitationByIdHandler handler)
         {
-            GetInvitationResponse invitation =
-                await handler.GetInviteById(invitationId);
+            GetInvitationResponse invitation = await handler.GetInviteById(invitationId);
 
-            return Ok(invitation);
+            ActionResult<GetInvitationResponse> response = Ok(invitation);
+
+            return response;
         }
 
         #endregion
@@ -114,12 +112,14 @@ namespace TravelApp.API.Controllers
         [HttpPut("{invitationId:int}/accept")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> AcceptInvitation([FromRoute] int invitationId, [FromServices] AcceptInvitationHandler handler)
         {
             await handler.AcceptInvitationAsync(invitationId);
-            return NoContent();
+            IActionResult response = NoContent();
+
+            return response;
         }
 
         #endregion
@@ -132,12 +132,14 @@ namespace TravelApp.API.Controllers
         [HttpPut("{invitationId:int}/reject")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> RejectInvitation([FromRoute] int invitationId, [FromServices] RejectInvitationHandler handler)
         {
             await handler.RejectInvitationAsync(invitationId);
-            return NoContent();
+            IActionResult response = NoContent();
+
+            return response;
         }
 
         #endregion
@@ -150,13 +152,15 @@ namespace TravelApp.API.Controllers
         [HttpDelete("{invitationId:int}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> DeleteInvitation([FromRoute] int invitationId, [FromServices] DeleteInvitationHandler handler)
         {
             await handler.DeleteInvitationAsync(invitationId);
 
-            return NoContent();
+            IActionResult response = NoContent();
+
+            return response;
         }
 
         #endregion

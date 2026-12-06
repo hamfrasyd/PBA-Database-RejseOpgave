@@ -6,6 +6,8 @@ namespace TravelApp.BusinessLogic.Models.Reviews
     /// <summary>Represents a user's review of a trip.</summary>
     public class Review
     {
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? UpdatedAt { get; set; }
         // Fields
         private int _id;
         private string _content;

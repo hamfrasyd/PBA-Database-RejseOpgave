@@ -10,7 +10,7 @@ BEGIN
 
     -- Brug samme tidspunkt og login for alle rækker i handlingen.
     DECLARE @ChangedAtUtc DATETIME2(7) = SYSUTCDATETIME();
-    DECLARE @LoginName SYSNAME = ORIGINAL_LOGIN();
+    DECLARE @LoginName SYSNAME = USER_NAME();
 
     -- Sammenhold anmeldelsens værdier før og efter handlingen.
     INSERT INTO dbo.ReviewAudit (

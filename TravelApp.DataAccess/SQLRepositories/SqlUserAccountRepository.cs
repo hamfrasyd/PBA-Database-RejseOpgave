@@ -55,6 +55,24 @@ namespace TravelApp.DataAccess.SQLRepositories
             return profile.Id;
         }
 
+        public async Task ChangePasswordAsync(int userId, string currentPassword, string newPassword)
+        {
+            UserAccount account = await _context.UserAccounts.FindAsync(userId) ?? throw new TravelAppNotFoundException("Account was not found.");
+            if (_passwordHasher.VerifyHashedPassword(account, account.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
+            {
+                throw new TravelAppForbiddenException("Current password is incorrect.");
+            }
+            account.PasswordHash = _passwordHasher.HashPassword(account, newPassword);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task ResetPasswordAsync(int userId, string newPassword)
+        {
+            UserAccount account = await _context.UserAccounts.FindAsync(userId) ?? throw new TravelAppNotFoundException("Account was not found.");
+            account.PasswordHash = _passwordHasher.HashPassword(account, newPassword);
+            await _context.SaveChangesAsync();
+        }
+
         private static bool IsDuplicateUserName(DbUpdateException exception)
         {
             if (exception.InnerException is not SqlException sqlException)

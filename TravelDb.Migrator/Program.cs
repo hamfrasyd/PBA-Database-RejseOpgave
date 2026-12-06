@@ -4,6 +4,7 @@ using TravelDb.Migrator.Services;
 
 const string databaseName = "TravelDb";
 const string password = "TravelDB!2026Local";
+const string mongoPassword = "Pkf66xhUndl6UqIK";
 
 // SQL Server
 var sqlConnectionString =
@@ -16,8 +17,8 @@ var sqlConnectionString =
 
 // MongoDB
 var mongoConnectionString =
-    $"mongodb://admin:{Uri.EscapeDataString(password)}" +
-    "@127.0.0.1:27018/?authSource=admin&directConnection=true";
+    $"mongodb+srv://TravelAppMigrator:{Uri.EscapeDataString(mongoPassword)}" +
+    "@travelapp-cluster.pemej3s.mongodb.net/";
 
 // Neo4j
 var neo4jUri = "bolt://localhost:7687";

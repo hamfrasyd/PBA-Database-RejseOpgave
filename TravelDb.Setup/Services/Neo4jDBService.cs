@@ -7,12 +7,14 @@ namespace TravelDb.Setup.Services;
 public class Neo4jDBService
 {
     /// <summary>Checks the Neo4j connection and creates a unique id rule for each node type.</summary>
-    /// <param name="uri">The Neo4j address, for example bolt://localhost:7687.</param>
-    /// <param name="password">The password for the neo4j user.</param>
-    public async Task InitializeAsync(string uri, string password)
+    /// <param name="uri">The Neo4j address, for example neo4j+s://instance.databases.neo4j.io.</param>
+    /// <param name="username">The Aura username, which is the instance id.</param>
+    /// <param name="password">The password shown once when the Aura instance was created.</param>
+    /// <param name="database">The Aura database name, which is the instance id.</param>
+    public async Task InitializeAsync(string uri, string username, string password, string database)
     {
         //Opret forbindelse til Neo4j
-        await using var driver = GraphDatabase.Driver(uri, AuthTokens.Basic("neo4j", password));
+        await using var driver = GraphDatabase.Driver(uri, AuthTokens.Basic(username, password));
 
         //Kontroller forbindelsen
         await driver.VerifyConnectivityAsync();
@@ -45,7 +47,7 @@ public class Neo4jDBService
             """
         };
 
-        await using var session = driver.AsyncSession();
+        await using var session = driver.AsyncSession(config => config.WithDatabase(database));
 
         foreach (var query in queries)
         {

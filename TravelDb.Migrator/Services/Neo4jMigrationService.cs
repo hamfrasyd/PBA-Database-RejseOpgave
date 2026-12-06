@@ -8,15 +8,21 @@ namespace TravelDb.Migrator.Services;
 public class Neo4jMigrationService
 {
     private readonly string _uri;
+    private readonly string _username;
     private readonly string _password;
+    private readonly string _database;
 
-    /// <summary>Stores the Neo4j address and password.</summary>
-    /// <param name="uri">The Neo4j address, for example bolt://localhost:7687.</param>
-    /// <param name="password">The password for the neo4j user.</param>
-    public Neo4jMigrationService(string uri, string password)
+    /// <summary>Stores the Neo4j address, user, and database.</summary>
+    /// <param name="uri">The Neo4j address, for example neo4j+s://instance.databases.neo4j.io.</param>
+    /// <param name="username">The Aura username, which is the instance id.</param>
+    /// <param name="password">The password shown once when the Aura instance was created.</param>
+    /// <param name="database">The Aura database name, which is the instance id.</param>
+    public Neo4jMigrationService(string uri, string username, string password, string database)
     {
         _uri = uri;
+        _username = username;
         _password = password;
+        _database = database;
     }
 
     /// <summary>Creates Neo4j nodes and the links between them.</summary>
@@ -26,13 +32,13 @@ public class Neo4jMigrationService
     public async Task MigrateAsync(SqlSnapshot snapshot)
     {
         // Opretter forbindelse til Neo4j.
-        await using var driver = GraphDatabase.Driver(_uri, AuthTokens.Basic("neo4j", _password));
+        await using var driver = GraphDatabase.Driver(_uri, AuthTokens.Basic(_username, _password));
 
         // Kontrollerer at Neo4j er tilgængelig.
         await driver.VerifyConnectivityAsync();
 
         // Opretter en session til databasen.
-        await using var session = driver.AsyncSession(config => config.WithDatabase("neo4j"));
+        await using var session = driver.AsyncSession(config => config.WithDatabase(_database));
 
         // Opretter først nodes fra SQL-tabellerne.
         await Neo4jNodeMapper.MigrateAsync(session, snapshot);

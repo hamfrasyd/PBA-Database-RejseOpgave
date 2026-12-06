@@ -5,6 +5,9 @@ using TravelDb.Migrator.Services;
 const string databaseName = "TravelDb";
 const string password = "TravelDB!2026Local";
 const string mongoPassword = "Pkf66xhUndl6UqIK";
+const string neo4jUsername = "b2026afe";
+const string neo4jPassword = "GPV0lR6cnGWKF2omuSy78OUxqh55IlSlqGGG7JtnwGE";
+const string neo4jDatabase = "b2026afe";
 
 // SQL Server
 var sqlConnectionString =
@@ -21,7 +24,7 @@ var mongoConnectionString =
     "@travelapp-cluster.pemej3s.mongodb.net/";
 
 // Neo4j
-var neo4jUri = "bolt://localhost:7687";
+var neo4jUri = "neo4j+s://b2026afe.databases.neo4j.io";
 
 try
 {
@@ -59,7 +62,7 @@ try
     //Migrer SQL-data til Neo4j.
     Console.WriteLine("Migrerer til Neo4j...");
 
-    var neo4jMigrator = new Neo4jMigrationService(neo4jUri, password);
+    var neo4jMigrator = new Neo4jMigrationService(neo4jUri, neo4jUsername, neo4jPassword, neo4jDatabase);
     await neo4jMigrator.MigrateAsync(snapshot);
 
     Console.WriteLine("Neo4j-migrering gennemført.");

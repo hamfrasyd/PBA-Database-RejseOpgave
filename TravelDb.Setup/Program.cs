@@ -3,7 +3,9 @@ using TravelDb.Setup.Services;
 
 const string databaseName = "TravelDb";
 const string MongoPassword = "Pkf66xhUndl6UqIK";
-const string Neo4jPassword = "TravelDB!2026Local";
+const string Neo4jUsername = "b2026afe";
+const string Neo4jPassword = "GPV0lR6cnGWKF2omuSy78OUxqh55IlSlqGGG7JtnwGE";
+const string Neo4jDatabase = "b2026afe";
 
 //sqlServer
 var masterConnectionString =
@@ -24,7 +26,7 @@ var mongoConnectionString =
     "@travelapp-cluster.pemej3s.mongodb.net/";
 
 //Neo4j
-var neo4jUri = "bolt://localhost:7687";
+var neo4jUri = "neo4j+s://b2026afe.databases.neo4j.io";
 
 DockerService dockerService = new DockerService();
 DatabaseService databaseService = new DatabaseService();
@@ -82,7 +84,7 @@ try
 
     // 6. Klargør Neo4j
     Console.WriteLine("Klargør Neo4j...");
-    await neo4jService.InitializeAsync(neo4jUri, Neo4jPassword);
+    await neo4jService.InitializeAsync(neo4jUri, Neo4jUsername, Neo4jPassword, Neo4jDatabase);
     Console.WriteLine("Neo4j er klar.");
 
     // Alle databaser er klar

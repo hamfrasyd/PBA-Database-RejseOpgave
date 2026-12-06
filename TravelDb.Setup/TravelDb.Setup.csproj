@@ -12,8 +12,6 @@
 	<ItemGroup>
 		<PackageReference Include="dbup-sqlserver" Version="7.2.0" />
 		<PackageReference Include="DotNetEnv" Version="3.2.0" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.0" />
 		<PackageReference Include="MongoDB.Driver" Version="3.14.0" />
 		<PackageReference Include="Neo4j.Driver" Version="6.5.1" />
 		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
@@ -21,9 +19,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Update="appsettings.json">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>
+		<ProjectReference Include="..\TravelApp.Configuration\TravelApp.Configuration.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="..\TravelApp.API\appsettings.json" Link="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="..\TravelApp.API\appsettings.Development.json" Link="appsettings.Development.json" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="..\TravelApp.API\appsettings.Production.json" Link="appsettings.Production.json" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -36,7 +38,6 @@
 	  <EmbeddedResource Remove="..\TravelDb.Scripts\01_Setup\015_CreateTable_InvitationStatus.sql" />
 	  <EmbeddedResource Remove="..\TravelDb.Scripts\03_StoredProcedures\003_ExpireInvitation.sql" />
 	  <EmbeddedResource Remove="..\TravelDb.Scripts\06_Views\004_vw_PendingInvitations.sql" />
-	  <EmbeddedResource Remove="..\TravelDb.Scripts\08_Events\001_ExpireInvitationsJob.sql" />
-	  <EmbeddedResource Remove="..\TravelDb.Scripts\09_InsertData\002_InsertStatus.sql" />
+	  <EmbeddedResource Remove="..\TravelDb.Scripts\08_InsertData\002_InsertStatus.sql" />
 	</ItemGroup>
 </Project>

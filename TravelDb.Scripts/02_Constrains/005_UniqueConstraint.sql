@@ -8,3 +8,7 @@ UNIQUE (UserLow_Id, UserHigh_Id);
 ALTER TABLE dbo.Achievement
 ADD CONSTRAINT UQ_Achievement_Name
 UNIQUE (Name);
+
+ALTER TABLE dbo.UserAccount
+ADD CONSTRAINT UQ_UserAccount_NormalizedUserName
+UNIQUE (NormalizedUserName);

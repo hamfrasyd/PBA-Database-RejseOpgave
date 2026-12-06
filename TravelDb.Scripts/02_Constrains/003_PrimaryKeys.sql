@@ -51,3 +51,9 @@ ADD CONSTRAINT PK_GroupMembership PRIMARY KEY (User_Id, Group_Id);
 
 ALTER TABLE dbo.GroupTrip
 ADD CONSTRAINT PK_GroupTrip PRIMARY KEY (Trip_Id, Group_Id);
+
+ALTER TABLE dbo.UserAccount
+ADD CONSTRAINT PK_UserAccount PRIMARY KEY (TravelUserId);
+
+ALTER TABLE dbo.ReviewAudit
+ADD CONSTRAINT PK_ReviewAudit PRIMARY KEY (Id);

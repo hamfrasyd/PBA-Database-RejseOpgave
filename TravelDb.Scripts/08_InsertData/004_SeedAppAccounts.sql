@@ -1,4 +1,4 @@
--- Opretter to appkonti til den lokale TravelDB-demo.
+-- Opretter to appkonti til TravelDB-demoen.
 -- Hashene bruger samme format som .NETs PasswordHasher.
 
 SET XACT_ABORT ON;
@@ -14,8 +14,7 @@ BEGIN TRY
     -- Opret Anna som almindelig bruger, hvis profilen endnu ikke har en konto.
     IF NOT EXISTS (SELECT 1 FROM dbo.UserAccount WHERE TravelUserId = 1)
     BEGIN
-        INSERT INTO dbo.UserAccount
-            (TravelUserId, UserName, NormalizedUserName, PasswordHash, Role)
+        INSERT INTO dbo.UserAccount (TravelUserId, UserName, NormalizedUserName, PasswordHash, Role)
         VALUES (
             1,
             N'anna.test',
@@ -28,8 +27,7 @@ BEGIN TRY
     -- Opret Oliver som app-admin, hvis profilen endnu ikke har en konto.
     IF NOT EXISTS (SELECT 1 FROM dbo.UserAccount WHERE TravelUserId = 2)
     BEGIN
-        INSERT INTO dbo.UserAccount
-            (TravelUserId, UserName, NormalizedUserName, PasswordHash, Role)
+        INSERT INTO dbo.UserAccount (TravelUserId, UserName, NormalizedUserName, PasswordHash, Role)
         VALUES (
             2,
             N'oliver.test',

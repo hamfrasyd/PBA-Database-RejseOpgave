@@ -22,7 +22,7 @@ namespace TravelApp.API.DependencyInjection
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
-            string connectionString = builder.Configuration["ConnectionStrings:TravelDb"] ?? throw new InvalidOperationException("ConnectionStrings:TravelDb mangler.");
+            string connectionString = builder.Configuration["ConnectionStrings:SqlTravelDb"] ?? throw new InvalidOperationException("ConnectionStrings:SqlTravelDb mangler.");
 
             builder.Services.AddDbContext<AccountsDbContext>(options => options.UseSqlServer(connectionString));
 

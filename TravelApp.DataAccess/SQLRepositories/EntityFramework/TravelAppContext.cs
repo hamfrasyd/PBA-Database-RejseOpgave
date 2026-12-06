@@ -499,7 +499,7 @@ namespace TravelApp.DataAccess.SQLRepositories.EntityFramework
                         "CK_ReviewAudit_ActionName",
                         "[ActionName] IN ('INSERT', 'UPDATE', 'DELETE')");
                 });
-                entity.HasKey(item => item.Id);
+                entity.HasKey(item => item.Id).HasName("PK_ReviewAudit");
                 entity.Property(item => item.ActionName).HasMaxLength(6).IsUnicode(false);
                 entity.Property(item => item.ChangedAtUtc).HasColumnType("datetime2(7)");
                 entity.Property(item => item.LoginName).HasColumnType("sysname");

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TravelApp.BusinessLogic.Exceptions.SpecificCustomException;
 
@@ -70,6 +71,12 @@ namespace TravelApp.API.ExceptionFilters
                 case UnauthorizedAccessException:
                     statusCode = StatusCodes.Status401Unauthorized;
                     errorMessage = "Authentication is required.";
+                    break;
+
+                // Azure SQL error 40615: the client IP is no longer allowed through the firewall.
+                case SqlException { Number: 40615 }:
+                    statusCode = StatusCodes.Status503ServiceUnavailable;
+                    errorMessage = "Din IP-adresse er ændret, så forbindelsen til databasen blev afvist. Åbn SQL-serveren i Azure Portal, gå til Networking, og tilføj din nye klient-IP. Det kan kun gøres af personer, der har adgang til databasen i Azure.";
                     break;
 
                 // Catch Entity Framework exceptions and map them to appropriate HTTP status codes

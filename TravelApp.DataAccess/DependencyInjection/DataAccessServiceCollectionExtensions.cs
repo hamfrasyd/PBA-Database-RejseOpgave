@@ -24,18 +24,18 @@ namespace TravelApp.DataAccess.DependencyInjection
         private static void RegisterDatabaseSelection(IServiceCollection services, IConfiguration configuration)
         {
             // Get ConnectionString from configuration
-            string sqlConnection = configuration["ConnectionStrings:TravelDb"] ?? throw new InvalidOperationException("ConnectionStrings:TravelDb is required.");
+            string sqlConnection = configuration["ConnectionStrings:SqlTravelDb"] ?? throw new InvalidOperationException("ConnectionStrings:SqlTravelDb is required.");
 
             if (string.IsNullOrWhiteSpace(sqlConnection))
             {
-                throw new InvalidOperationException("ConnectionStrings:TravelDb cannot be empty.");
+                throw new InvalidOperationException("ConnectionStrings:SqlTravelDb cannot be empty.");
             }
 
             services.AddSingleton(new DatabaseConnectionStrings
             {
                 Sql = sqlConnection,
-                Mongo = configuration["ConnectionStrings:MongoDb"], // Not implemented yet
-                Neo4j = configuration["ConnectionStrings:Neo4j"] // Not implemented yet
+                Mongo = configuration["ConnectionStrings:MongoTravelDb"],
+                Neo4j = configuration["ConnectionStrings:Neo4jTravelDb"]
             });
         }
 

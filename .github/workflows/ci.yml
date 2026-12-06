@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - dev
+      - master
+  pull_request:
+    branches:
+      - dev
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build the solution
+        run: dotnet build PBA-Database-Travel-Assignment.slnx --configuration Release
+
+      - name: Publish the API
+        run: dotnet publish TravelApp.API/TravelApp.API.csproj --configuration Release --output ${{ github.workspace }}/publish-api
+
+      - name: Publish Setup
+        run: dotnet publish TravelDb.Setup/TravelDb.Setup.csproj --configuration Release --output ${{ github.workspace }}/publish-setup
+
+      - name: Publish Migrator
+        run: dotnet publish TravelDb.Migrator/TravelDb.Migrator.csproj --configuration Release --output ${{ github.workspace }}/publish-migrator
+
+      - name: Upload artifacts for the API
+        uses: actions/upload-artifact@v4
+        with:
+          name: travel-api
+          path: ${{ github.workspace }}/publish-api
+          retention-days: 14
+
+      - name: Upload artifacts for the Setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: travel-setup
+          path: ${{ github.workspace }}/publish-setup
+          retention-days: 14
+
+      - name: Upload artifacts for the Migrator
+        uses: actions/upload-artifact@v4
+        with:
+          name: travel-migrator
+          path: ${{ github.workspace }}/publish-migrator
+          retention-days: 14

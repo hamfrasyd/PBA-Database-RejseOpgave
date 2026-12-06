@@ -1,95 +1,109 @@
-﻿//bruges til at finde SQL-scripts, der er injiceret i programmet
+﻿using TravelApp.Configuration;
 using TravelDb.Setup.Services;
 
-const string databaseName = "TravelDb";
-const string MongoPassword = "Pkf66xhUndl6UqIK";
-const string Neo4jUsername = "b2026afe";
-const string Neo4jPassword = "GPV0lR6cnGWKF2omuSy78OUxqh55IlSlqGGG7JtnwGE";
-const string Neo4jDatabase = "b2026afe";
+// Development: local Docker (compose.yaml), including the .bak backup.
+// Production: Azure SQL, MongoDB Atlas, and Neo4j Aura. No Docker and no .bak backup.
+// dotnet run uses Development. The CI pipeline sets DOTNET_ENVIRONMENT=Production.
+AppDatabaseSettings settings = AppConfiguration.Load();
+bool isLocalDevelopment = settings.IsDevelopment;
+bool isProduction = string.Equals(settings.EnvironmentName, "Production", StringComparison.OrdinalIgnoreCase);
 
-//sqlServer
-var masterConnectionString =
-    "Server=pba-travel-server.database.windows.net;" +
-    "Database=master;" +
-    "Authentication=Active Directory Default;" +
-    "Connection Timeout=30;";
-
-var travelDbConnectionString =
-    "Server=pba-travel-server.database.windows.net;" +
-    $"Database={databaseName};" +
-    "Authentication=Active Directory Default;" +
-    "Connection Timeout=30;";
-
-//MongoDB
-var mongoConnectionString =
-    $"mongodb+srv://TravelAppMigrator:{Uri.EscapeDataString(MongoPassword)}" +
-    "@travelapp-cluster.pemej3s.mongodb.net/";
-
-//Neo4j
-var neo4jUri = "neo4j+s://b2026afe.databases.neo4j.io";
-
-DockerService dockerService = new DockerService();
 DatabaseService databaseService = new DatabaseService();
 MigrationService migrationService = new MigrationService();
-
 MongoDBService mongoService = new();
 Neo4jDBService neo4jService = new();
 
 try
 {
-    Console.WriteLine("TravelDb setup" + "\n");
+    Console.WriteLine($"{settings.SqlTravelDbName} setup ({settings.EnvironmentName})" + "\n");
 
-    // 1. Start Dcker - container
-    Console.WriteLine("Starter SQL Server Docker-container...");
-    await dockerService.StartAsync();
-    Console.WriteLine("SQL Server Docker-container startet");
+    if (isLocalDevelopment)
+    {
+        // Local development. Starts the Docker databases and writes a .bak inside the SQL container.
+        Console.WriteLine("Local development: starter Docker og tager SQL-backup.");
 
-    // 2. Vent på SQL Server
-    Console.WriteLine("Venter på SQL Server...");
-    await databaseService.WaitUntilReadyAsync(masterConnectionString);
-    Console.WriteLine("SQL Server er klar.");
+        DockerService localDocker = new DockerService();
+        Console.WriteLine("Starter SQL Server Docker-container...");
+        await localDocker.StartAsync();
+        Console.WriteLine("SQL Server Docker-container startet");
 
-    // 3. Opret databasen hvis den ikke findes 
-    Console.WriteLine($"Kontrollerer database '{databaseName}'");
-    await databaseService.CreateDatabaseIfMissingAsync(masterConnectionString, databaseName);
-    Console.WriteLine($"Database '{databaseName}' er klar.");
+        Console.WriteLine("Venter på lokal SQL Server...");
+        await databaseService.WaitUntilReadyAsync(settings.SqlTravelDbMaster);
+        Console.WriteLine("Lokal SQL Server er klar.");
 
-    // 4. Kør DbUp migrations
-    Console.WriteLine("Kører database-scripts...");
-    migrationService.Run(travelDbConnectionString); //med docker : travelDbConnectionString
-    Console.WriteLine("Databaseopdateringen blev gennemført!");
+        Console.WriteLine($"Opretter lokal database '{settings.SqlTravelDbName}' hvis den mangler.");
+        await databaseService.CreateLocalDatabaseIfMissingAsync(settings.SqlTravelDbMaster, settings.SqlTravelDbName);
+        Console.WriteLine($"Lokal database '{settings.SqlTravelDbName}' er klar.");
 
-    // 5. Opret backup af databasen hvis programmet startes med argumentet "backup".
-    Console.WriteLine("Starter backup af databasen...");
-    const string containerName = "travel-mssql";
-    const string backupFolder = "/var/opt/mssql/backup";
+        Console.WriteLine("Kører database-scripts mod lokal Docker SQL...");
+        migrationService.Run(settings.SqlTravelDbSetup);
+        Console.WriteLine("Lokale database-scripts er kørt.");
 
-    string fileName = $"{databaseName}-{DateTime.Now:yyyyMMdd-HHmmss}.bak";
-    string containerPath = $"{backupFolder}/{fileName}";
+        const string localSqlContainer = "travel-mssql";
+        const string localBackupFolder = "/var/opt/mssql/backup";
+        string localBackupFile = $"{settings.SqlTravelDbName}-{DateTime.Now:yyyyMMdd-HHmmss}.bak";
+        string localBackupPath = $"{localBackupFolder}/{localBackupFile}";
 
-    Console.WriteLine("Opretter backup...");
-    await dockerService.CreateFolderIfMissingAsync(containerName, backupFolder);
-    await databaseService.BackupDatabaseAsync(masterConnectionString, databaseName, containerPath);
-    Console.WriteLine($"Backup gemt i containeren: {containerPath}");
+        Console.WriteLine("Opretter lokal SQL-backup...");
+        await localDocker.CreateFolderIfMissingAsync(localSqlContainer, localBackupFolder);
+        await databaseService.BackupDatabaseAsync(settings.SqlTravelDbMaster, settings.SqlTravelDbName, localBackupPath);
+        Console.WriteLine($"Lokal backup gemt i containeren: {localBackupPath}");
+    }
+    else if (isProduction)
+    {
+        // Production. The databases already exist in Azure, Atlas, and Aura.
+        Console.WriteLine("Production: bruger Azure SQL, MongoDB Atlas og Neo4j Aura. Ingen Docker og ingen .bak-backup.");
 
-    // 6. Opsætning færdig
-    Console.ForegroundColor = ConsoleColor.Green;
-    Console.WriteLine("Database setup gennemført." + "\n" + "Server: pba-travel-server.database.windows.net" + "\n" + $"Database: {databaseName}" + "\n" + "Login: Active Directory Default");
-    Console.ResetColor();
+        // CD pipeline sets SKIP_AZURE_SQL_MASTER.
+        // The GitHub runner is not signed in as the school account,
+        // so it cannot open the Azure SQL master database. It logs in as TravelDbAdmin, which exists only inside TravelDb.
+        // The first Production setup must be run locally, signed in as the school account that owns the server.
+        bool skipSqlMaster = string.Equals(Environment.GetEnvironmentVariable("SKIP_AZURE_SQL_MASTER"), "true", StringComparison.OrdinalIgnoreCase);
+        
+        if (skipSqlMaster)
+        {
+            Console.WriteLine("Springer Azure master over. TravelDb findes allerede.");
+        }
+        else
+        {
+            Console.WriteLine("Venter på Azure SQL...");
+            await databaseService.WaitUntilReadyAsync(settings.SqlTravelDbMaster);
+            Console.WriteLine("Azure SQL er klar.");
 
-    // 5. Klargør MongoDB
+            Console.WriteLine($"Kontrollerer Azure-database '{settings.SqlTravelDbName}'.");
+            await databaseService.CreateProductionDatabaseIfMissingAsync(settings.SqlTravelDbMaster, settings.SqlTravelDbName);
+            Console.WriteLine($"Azure-database '{settings.SqlTravelDbName}' er klar.");
+        }
+
+        // master can answer while the free database is still resuming from auto-pause.
+        Console.WriteLine($"Venter på at '{settings.SqlTravelDbName}' tager imod forbindelser...");
+        await databaseService.WaitUntilReadyAsync(settings.SqlTravelDbSetup);
+        Console.WriteLine($"Azure-database '{settings.SqlTravelDbName}' tager imod forbindelser.");
+
+        Console.WriteLine("Kører database-scripts mod Azure SQL...");
+        migrationService.Run(settings.SqlTravelDbSetup);
+        Console.WriteLine("Azure database-scripts er kørt.");
+    }
+    else
+    {
+        throw new InvalidOperationException($"Ukendt miljø '{settings.EnvironmentName}'. Brug Development eller Production.");
+    }
+
+    // Both environments. The connection strings come from appsettings.Development.json or appsettings.Production.json.
     Console.WriteLine("Klargør MongoDB...");
-    await mongoService.InitializeAsync(mongoConnectionString, databaseName);
+    await mongoService.InitializeAsync(settings.MongoTravelDb, settings.MongoTravelDbName);
     Console.WriteLine("MongoDB er klar.");
 
-    // 6. Klargør Neo4j
     Console.WriteLine("Klargør Neo4j...");
-    await neo4jService.InitializeAsync(neo4jUri, Neo4jUsername, Neo4jPassword, Neo4jDatabase);
+    await neo4jService.InitializeAsync(
+        settings.Neo4jTravelDb,
+        settings.Neo4jUsername,
+        settings.Neo4jPassword,
+        settings.Neo4jTravelDbName);
     Console.WriteLine("Neo4j er klar.");
 
-    // Alle databaser er klar
     Console.ForegroundColor = ConsoleColor.Green;
-    Console.WriteLine("Alle tre databaser er klar!");
+    Console.WriteLine($"Setup gennemført.\nMiljø: {settings.EnvironmentName}\nDatabase: {settings.SqlTravelDbName}");
     Console.ResetColor();
 
     return 0;

@@ -12,11 +12,12 @@ public class MongoMigrationService
 
     /// <summary>Connects to the TravelDb database.</summary>
     /// <param name="connectionString">The MongoDB connection string.</param>
-    public MongoMigrationService(string connectionString)
+    /// <param name="databaseName">The MongoDB database name.</param>
+    public MongoMigrationService(string connectionString, string databaseName)
     {
         // Opretter forbindelse til MongoDB-databasen.
         var client = new MongoClient(connectionString);
-        _database = client.GetDatabase("TravelDb");
+        _database = client.GetDatabase(databaseName);
     }
 
     /// <summary>Saves every collection in MongoDB.</summary>

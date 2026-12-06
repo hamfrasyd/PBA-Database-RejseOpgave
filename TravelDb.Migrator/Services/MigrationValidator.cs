@@ -12,14 +12,15 @@ public class MigrationValidator
     /// <summary>Checks document ids and trip participants.</summary>
     /// <param name="snapshot">The copied SQL data.</param>
     /// <param name="connectionString">The MongoDB connection string.</param>
+    /// <param name="databaseName">The MongoDB database name.</param>
     /// <returns>A task that finishes when the checks pass.</returns>
     /// <exception cref="InvalidOperationException">Thrown when ids or trip participants do not match.</exception>
     // Starter valideringen af MongoDB.
-    public async Task ValidateMongoAsync(SqlSnapshot snapshot, string connectionString)
+    public async Task ValidateMongoAsync(SqlSnapshot snapshot, string connectionString, string databaseName)
     {
         // Opretter forbindelse til MongoDB.
         var client = new MongoClient(connectionString);
-        var database = client.GetDatabase("TravelDb");
+        var database = client.GetDatabase(databaseName);
 
         // Kontrollerer dokumenternes ID'er.
         await ValidateIdsAsync(snapshot, database);

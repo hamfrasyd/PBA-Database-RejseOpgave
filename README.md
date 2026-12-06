@@ -4,7 +4,7 @@ This repository contains the database schema, procedures, functions, triggers, v
 
 ## Run the project
 
-**Requirements:** .NET 10 SDK, Docker Desktop (or Docker Engine with Compose), and an available local port `1433`.
+**Requirements:** .NET 10 SDK, Docker Desktop (or Docker Engine with Compose), and an available local port `14331`.
 
 From the repository root, run:
 
@@ -19,7 +19,7 @@ The console app will:
 3. Create the `TravelDb` database if it does not exist.
 4. Run any pending SQL scripts through **DbUp**, including the initial seed and test data.
 
-The default development server is `localhost,1433`. Docker stores the database in the named `travel-mssql-data` volume, so running the app again **does not reset the data**.
+The default development server is `localhost,14331`. Docker stores the database in the named `travel-mssql-data` volume, so running the app again **does not reset the data**.
 
 > The Docker configuration is intended for local development. Do not reuse its hardcoded development credentials for a deployed database.
 
@@ -36,11 +36,13 @@ TravelDb.Scripts/
 ├── 05_Triggers/          Automatic reactions to data changes
 ├── 06_Views/             Readable queries for common use cases
 ├── 07_Indexes/           Query performance indexes
-├── 08_Events/            SQL Server Agent jobs
-└── 09_InsertData/        Reference data and sample/test data
+├── 08_InsertData/        Reference data and sample/test data
+├── 09_DatabaseUsersAndRoles/ Database users and role membership
+├── 10_DatabasePermissions/   Grants for those roles
+└── 11_Events/            SQL Server Agent jobs, local Docker only
 ```
 
-Read the folders **in numerical order**: create the structure first, apply its rules, add the database logic, and insert data last. Scripts in `09_InsertData/` are for data, not for defining tables, constraints or other schema objects.
+Read the folders **in numerical order**: create the structure first, apply its rules, add the database logic, and insert data last. Scripts in `08_InsertData/` are for data, not for defining tables, constraints or other schema objects.
 
 ### Alternative: one SQL file
 
@@ -57,7 +59,7 @@ The **current** `Program.cs` builds its connection strings directly in code.
 For a **different database name on the same local SQL Server**:
 
 1. Change `const string databaseName = "TravelDb";` in `TravelDb.Setup/Program.cs`. Both the database creation and migration connection string use this variable.
-2. Change `@database_name = N'TravelDb'` in `TravelDb.Scripts/08_Events/001_ExpireInvitationsJob.sql` to the new name. If multiple databases share one SQL Server instance, also give the Agent job and schedule unique names; those names belong to the server, not to an individual database.
+2. Change `@database_name = N'TravelDb'` in `TravelDb.Scripts/11_Events/001_ExpireInvitationsJob.sql` to the new name. If multiple databases share one SQL Server instance, also give the Agent job and schedule unique names; those names belong to the server, not to an individual database.
 3. Run the console app again. DbUp will use the `SchemaVersions` table **in the new database**.
 
 For a **different SQL Server** (for example, a remote instance), also update `masterConnectionString` and `travelDbConnectionString` in `Program.cs` with the correct server, credentials and encryption settings. The current app **always starts local Docker**, so remove or make the `DockerService.StartAsync()` call optional when targeting an existing external server. The login must have the permissions needed for database creation and migrations; the Agent job additionally requires SQL Server Agent and appropriate permissions.

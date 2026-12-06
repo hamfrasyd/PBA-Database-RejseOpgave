@@ -10,8 +10,19 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\TravelApp.Configuration\TravelApp.Configuration.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\TravelApp.API\appsettings.json" Link="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\TravelApp.API\appsettings.Development.json" Link="appsettings.Development.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\TravelApp.API\appsettings.Production.json" Link="appsettings.Production.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="DotNetEnv" Version="3.2.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="7.1.2" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.24.2-preview.1" />
     <PackageReference Include="MongoDB.Driver" Version="3.14.0" />
     <PackageReference Include="Neo4j.Driver" Version="6.5.1" />

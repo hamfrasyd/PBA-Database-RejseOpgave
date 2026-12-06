@@ -6,63 +6,91 @@ namespace TravelDb.Setup.Services;
 /// <summary>Waits for SQL Server, creates the database, and backs it up.</summary>
 public class DatabaseService
 {
-    /// <summary>Tries to connect to SQL Server until it answers, or 60 seconds have passed.</summary>
+    /// <summary>Tries to connect to SQL Server until it answers, or 3 minutes have passed.</summary>
     /// <param name="connectionString">The SQL Server connection string.</param>
-    /// <exception cref="TimeoutException">Thrown when SQL Server is not ready within 60 seconds.</exception>
-    //WaitUntilReady tester forbindelsen til SQL Server ved at forsøge at åbne en forbindelse. 
-    //Hvis forbindelsen ikke can åbnes, venter den i 2 sekunder og prøver igen, indtil timeout-perioden på 60 sekunder er nået.
+    /// <exception cref="TimeoutException">Thrown when SQL Server is not ready within 3 minutes.</exception>
+    // A new SQL container copies and upgrades its system databases before it accepts logins.
+    // Docker reports the container as Running before that work is finished.
     public async Task WaitUntilReadyAsync(string connectionString)
     {
-        TimeSpan timeout = TimeSpan.FromSeconds(60);
+        TimeSpan timeout = TimeSpan.FromMinutes(3);
         DateTime startTime = DateTime.UtcNow;
+        string? lastError = null;
 
         while (DateTime.UtcNow - startTime < timeout)
         {
             try
             {
-                // Prøver at åbne en forbindelse til SQL Server
                 await using SqlConnection connection = new SqlConnection(connectionString);
                 await connection.OpenAsync();
-                return; // Hvis forbindelsen åbnes, returnerer vi og afslutter metoden
+                return;
             }
-            catch (SqlException)
+            catch (SqlException ex)
             {
-                // Hvis forbindelsen mislykkes, venter vi i 2 sekunder, før vi prøver igen
+                lastError = ex.Message;
                 await Task.Delay(2000);
             }
         }
-        throw new TimeoutException("SQL Server blev ikke klar inden for 60 sekunder.");
+
+        string detail = lastError is null ? "" : " Sidste fejl: " + lastError;
+        throw new TimeoutException("SQL Server blev ikke klar inden for 3 minutter." + detail);
     }
 
-    /// <summary>Creates the database when it does not already exist.</summary>
-    /// <param name="masterConnectionString">A connection string for the master database.</param>
-    /// <param name="databaseName">The database to create.</param>
-    //CreateDatabaseIfMissingAsync laver en ny database, hvis den ikke allerede findes. 
-    //Den bruger master-databasen til at kontrollere, om databasen eksisterer, og opretter den, hvis den ikke gør.
-    public async Task CreateDatabaseIfMissingAsync(string masterConnectionString, string databaseName)
+    /// <summary>Creates the local Docker database when it does not already exist.</summary>
+    /// <param name="masterConnectionString">A connection string for the local master database.</param>
+    /// <param name="databaseName">The local database to create.</param>
+    // Local Docker only. Contained users are required for CREATE USER WITH PASSWORD.
+    public async Task CreateLocalDatabaseIfMissingAsync(string masterConnectionString, string databaseName)
     {
-        // Opretter en forbindelse til master-databasen
         await using SqlConnection connection = new SqlConnection(masterConnectionString);
         await connection.OpenAsync();
 
-        var sql = """
+        const string localSql = """
+            EXEC sys.sp_configure 'contained database authentication', 1;
+            RECONFIGURE;
+
             IF DB_ID(@DatabaseName) IS NULL
             BEGIN
-                DECLARE @Sql NVARCHAR(MAX);
+                DECLARE @CreateSql NVARCHAR(MAX) =
+                    N'CREATE DATABASE ' + QUOTENAME(@DatabaseName) + N' CONTAINMENT = PARTIAL';
 
-                SET @Sql =
-                    'CREATE DATABASE [' +
-                    REPLACE(@DatabaseName, ']', ']]') +
-                    ']';
+                EXEC(@CreateSql);
+            END
+            ELSE
+            BEGIN
+                DECLARE @AlterSql NVARCHAR(MAX) =
+                    N'ALTER DATABASE ' + QUOTENAME(@DatabaseName) + N' SET CONTAINMENT = PARTIAL';
 
-                EXEC(@Sql);
+                EXEC(@AlterSql);
             END
             """;
 
-        await using SqlCommand command = new SqlCommand(sql, connection);
+        await using SqlCommand command = new SqlCommand(localSql, connection);
+        command.Parameters.AddWithValue("@DatabaseName", databaseName);
+        await command.ExecuteNonQueryAsync();
+    }
 
-        //@DatabaseName parameteren bruges til at undgå SQL-injektion og sikre, at databasenavnet håndteres korrekt.
-        // AddWithValue tilføjer parameteren til SQL-kommandoen med det angivne databasenavn.
+    /// <summary>Creates the Azure SQL database when it does not already exist.</summary>
+    /// <param name="masterConnectionString">A connection string for the Azure master database.</param>
+    /// <param name="databaseName">The Azure database to create.</param>
+    // Production only. Azure SQL Database is already contained, so this does not set containment.
+    public async Task CreateProductionDatabaseIfMissingAsync(string masterConnectionString, string databaseName)
+    {
+        await using SqlConnection connection = new SqlConnection(masterConnectionString);
+        await connection.OpenAsync();
+
+        // DB_ID() returns NULL in Azure SQL master for every database except master.
+        const string productionSql = """
+            IF NOT EXISTS (SELECT 1 FROM sys.databases WHERE name = @DatabaseName)
+            BEGIN
+                DECLARE @CreateSql NVARCHAR(MAX) =
+                    N'CREATE DATABASE ' + QUOTENAME(@DatabaseName);
+
+                EXEC(@CreateSql);
+            END
+            """;
+
+        await using SqlCommand command = new SqlCommand(productionSql, connection);
         command.Parameters.AddWithValue("@DatabaseName", databaseName);
         await command.ExecuteNonQueryAsync();
     }

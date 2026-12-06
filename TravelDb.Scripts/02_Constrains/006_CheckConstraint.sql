@@ -17,3 +17,12 @@ CHECK (UserA_Id <> UserB_Id);
 ALTER TABLE dbo.Invite
 ADD CONSTRAINT CK_Invite_DifferentUsers
 CHECK (Sender_Id <> Receiver_Id);
+
+ALTER TABLE dbo.UserAccount
+ADD CONSTRAINT CK_UserAccount_Role
+CHECK (Role IN (N'User', N'Admin'));
+
+-- Tillader kun 'INSERT', 'UPDATE', og 'DELETE'.
+ALTER TABLE dbo.ReviewAudit
+ADD CONSTRAINT CK_ReviewAudit_ActionName
+CHECK (ActionName IN ('INSERT', 'UPDATE', 'DELETE'));

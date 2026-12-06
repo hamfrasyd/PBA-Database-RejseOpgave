@@ -101,3 +101,7 @@ FOREIGN KEY (Trip_Id) REFERENCES dbo.Trip(Id) ON DELETE CASCADE;
 ALTER TABLE dbo.GroupTrip
 ADD CONSTRAINT FK_GroupTrip_Group_GroupId
 FOREIGN KEY (Group_Id) REFERENCES dbo.[Group](Id) ON DELETE CASCADE;
+
+ALTER TABLE dbo.UserAccount
+ADD CONSTRAINT FK_UserAccount_User
+FOREIGN KEY (TravelUserId) REFERENCES dbo.[User](Id);

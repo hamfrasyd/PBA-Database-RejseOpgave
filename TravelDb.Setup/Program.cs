@@ -2,26 +2,21 @@
 using TravelDb.Setup.Services;
 
 const string databaseName = "TravelDb";
-const string password = "TravelDB!2026Local";
 const string MongoPassword = "TravelDB!2026Local";
 const string Neo4jPassword = "TravelDB!2026Local";
 
 //sqlServer
 var masterConnectionString =
-    $"Server=localhost,1433;" +
-    $"Database=master;" +
-    $"User Id=sa;" +
-    $"Password={password};" +
-    $"TrustServerCertificate=True;" +
-    $"Encrypt=False;";
+    "Server=pba-travel-server.database.windows.net;" +
+    "Database=master;" +
+    "Authentication=Active Directory Default;" +
+    "Connection Timeout=30;";
 
 var travelDbConnectionString =
-    $"Server=localhost,1433;" +
+    "Server=pba-travel-server.database.windows.net;" +
     $"Database={databaseName};" +
-    $"User Id=sa;" +
-    $"Password={password};" +
-    $"TrustServerCertificate=True;" +
-    $"Encrypt=False;";
+    "Authentication=Active Directory Default;" +
+    "Connection Timeout=30;";
 
 //MongoDB
 var mongoConnectionString =
@@ -77,7 +72,7 @@ try
 
     // 6. Opsætning færdig
     Console.ForegroundColor = ConsoleColor.Green;
-    Console.WriteLine("Database setup gennemført." + "\n" + "Server: localhost,1433" + "\n" + $"Database: {databaseName}" + "\n" + "User: sa");
+    Console.WriteLine("Database setup gennemført." + "\n" + "Server: pba-travel-server.database.windows.net" + "\n" + $"Database: {databaseName}" + "\n" + "Login: Active Directory Default");
     Console.ResetColor();
 
     // 5. Klargør MongoDB

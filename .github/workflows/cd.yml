@@ -19,7 +19,16 @@ jobs:
     env:
       DOTNET_ENVIRONMENT: Production
       SKIP_AZURE_SQL_MASTER: true
+      ConnectionStrings__SqlTravelDb: ${{ secrets.SQL_TRAVELDB }}
       ConnectionStrings__SqlTravelDbSetup: ${{ secrets.SQL_TRAVELDB_SETUP }}
+      ConnectionStrings__SqlTravelDbMaster: ${{ secrets.SQL_TRAVELDB_MASTER }}
+      ConnectionStrings__MongoTravelDb: ${{ secrets.MONGO_TRAVELDB }}
+      ConnectionStrings__Neo4jTravelDb: ${{ secrets.NEO4J_TRAVELDB }}
+      DatabaseNames__SqlTravelDb: ${{ secrets.SQL_DATABASE_NAME }}
+      DatabaseNames__MongoTravelDb: ${{ secrets.MONGO_DATABASE_NAME }}
+      DatabaseNames__Neo4jTravelDb: ${{ secrets.NEO4J_DATABASE_NAME }}
+      Neo4jLogin__Username: ${{ secrets.NEO4J_USERNAME }}
+      Neo4jLogin__Password: ${{ secrets.NEO4J_PASSWORD }}
     steps:
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4

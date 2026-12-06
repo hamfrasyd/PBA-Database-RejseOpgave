@@ -24,7 +24,7 @@ try
 
     if (isLocalDevelopment)
     {
-        // Local development. appsettings.Development.json points at compose.yaml.
+        // Local development. Connection strings point at compose.yaml.
         Console.WriteLine("Local development: Docker SQL til Docker MongoDB og Neo4j.");
         sqlSourceLabel = "lokal Docker SQL";
         mongoTargetLabel = "lokal Docker MongoDB";
@@ -32,7 +32,7 @@ try
     }
     else if (isProduction)
     {
-        // Production. appsettings.Production.json points at Azure SQL, Atlas, and Aura.
+        // Production. Connection strings point at Azure SQL, Atlas, and Aura.
         Console.WriteLine("Production: Azure SQL til MongoDB Atlas og Neo4j Aura. Ingen Docker.");
         sqlSourceLabel = "Azure SQL";
         mongoTargetLabel = "MongoDB Atlas";

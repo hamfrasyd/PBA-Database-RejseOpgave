@@ -31,3 +31,8 @@ DENY UPDATE, DELETE ON OBJECT::dbo.ReviewAudit TO [traveldb_backend];
 GRANT SELECT ON OBJECT::dbo.vw_DestinationStats TO [traveldb_backend];
 GRANT SELECT ON OBJECT::dbo.vw_UserProfile TO [traveldb_backend];
 GRANT SELECT ON OBJECT::dbo.vw_TripOverview TO [traveldb_backend];
+
+-- Backend kan gemme og hente aktivitetsforslag.
+GRANT SELECT, INSERT
+ON OBJECT::dbo.ActivityRecommendation
+TO [traveldb_backend];

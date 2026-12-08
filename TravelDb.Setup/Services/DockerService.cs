@@ -13,20 +13,19 @@ public class DockerService
     {
         var composeFile = FindComposeFile();
 
-        // Process.Start bruges til at starte en ny proces, i dette tilfælde Docker Compose, med de angivne argumenter.
-        using var proces = Process.Start("docker", $"compose -f \"{composeFile}\" up -d");
+        using var proces = Process.Start("docker", $"compose -f \"{composeFile}\" up -d --wait --wait-timeout 180");
 
         if (proces is null)
         {
             throw new Exception("Docker kunne ikke startes");
         }
 
-        // WaitForExitAsync venter på, at processen afsluttes, før den fortsætter. Dette sikrer, at Docker-containeren er startet, før vi går videre.
         await proces.WaitForExitAsync();
-        
+
         if (proces.ExitCode != 0)
         {
-            throw new Exception("Docker-containeren kunne ikke startes. " + "Kontroller at Docker Desktop kører.");
+            throw new InvalidOperationException(
+                "Docker-containerne kunne ikke klargøres.");
         }
     }
 

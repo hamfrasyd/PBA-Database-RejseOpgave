@@ -16,7 +16,7 @@ services:
     volumes:
       - travel-mssql-data:/var/opt/mssql
 
-  ##Få en connectionstring ud fra denne fil - opret databasen i docker automatisk når programmet c# kører. 
+  # Få en connectionstring ud fra denne fil - opret databasen i docker automatisk når programmet c# kører.
 
   mongodb:
     image: mongo:8
@@ -28,10 +28,66 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: "TravelDB!2026Local"
 
     ports:
-      - "27018:27017"
+      - "127.0.0.1:27018:27017"
 
     volumes:
       - travel-mongodb-data:/data/db
+
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        if [ ! -f /data/db/mongo-keyfile ]; then
+          openssl rand -base64 756 > /data/db/mongo-keyfile
+        fi
+
+        chown mongodb:mongodb /data/db/mongo-keyfile
+        chmod 400 /data/db/mongo-keyfile
+
+        exec docker-entrypoint.sh mongod \
+          --replSet rs0 \
+          --bind_ip_all \
+          --keyFile /data/db/mongo-keyfile
+
+    # Initialiserer automatisk MongoDB som et single-node replica set,
+    # hvilket er nødvendigt for at understøtte transaktioner i Unit of Work.
+    # Healthcheck sikrer, at MongoDB er valgt som PRIMARY og klar til brug,
+    # før setup fortsætter, så manuel konfiguration undgås.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - |
+          mongosh --quiet \
+            "mongodb://127.0.0.1:27017/admin?directConnection=true&serverSelectionTimeoutMS=3000" \
+            --username "$$MONGO_INITDB_ROOT_USERNAME" \
+            --password "$$MONGO_INITDB_ROOT_PASSWORD" \
+            --authenticationDatabase admin \
+            --eval '
+              const status = db.hello();
+
+              if (status.isreplicaset && !status.setName) {
+                print("Initializing replica set...");
+
+                printjson(rs.initiate({
+                  _id: "rs0",
+                  members: [
+                    { _id: 0, host: "mongodb:27017" }
+                  ]
+                }));
+              }
+
+              const ready = db.hello();
+
+              printjson(ready);
+
+              quit(ready.setName === "rs0" &&
+                   ready.isWritablePrimary ? 0 : 1);
+            '
+            
+      interval: 5s
+      timeout: 15s
+      retries: 30
+      start_period: 30s
 
   neo4j:
     image: neo4j:5

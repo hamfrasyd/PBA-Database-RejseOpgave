@@ -40,7 +40,7 @@ namespace TravelApp.DataAccess.UnitOfWork
                     return new SqlUnitOfWork(_connectionStrings.Sql, _loggerFactory.CreateLogger<SqlUnitOfWork>());
 
                 case DatabaseProviderTypes.Mongo:
-                    throw new NotSupportedException($"Database provider '{_providerSelection.Provider}' is not implemented yet.");
+                    return new MongoUnitOfWork(_connectionStrings.Mongo, _loggerFactory.CreateLogger<MongoUnitOfWork>());
 
                 case DatabaseProviderTypes.Graph:
                     return new GraphUnitOfWork(_driver, _connectionStrings.Neo4jDatabaseName, _loggerFactory.CreateLogger<GraphUnitOfWork>());

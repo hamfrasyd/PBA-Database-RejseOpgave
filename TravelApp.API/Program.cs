@@ -4,6 +4,8 @@ using TravelApp.BusinessLogic.DatabaseSelection;
 using TravelApp.BusinessLogic.DependencyInjection;
 using TravelApp.DataAccess.DependencyInjection;
 using TravelApp.API.ExceptionFilters;
+using TravelApp.BusinessLogic.Interfaces;
+using TravelApp.DataAccess.AI;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHttpContextAccessor();
@@ -38,6 +40,13 @@ builder.Services.AddBusinessLogic();
 
 // -- Add Data Access Services
 builder.Services.AddDataAccess(builder.Configuration);
+
+// -- Add local Ollama client
+builder.Services.AddHttpClient<IActivityRecommendationAiClient,OllamaActivityRecommendationClient>(client =>
+        {
+            client.BaseAddress = new Uri("http://localhost:11434/");
+            client.Timeout = TimeSpan.FromSeconds(180);
+        });
 
 var app = builder.Build();
 

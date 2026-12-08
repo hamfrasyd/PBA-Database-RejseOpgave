@@ -1,4 +1,5 @@
 ﻿using Microsoft.OpenApi;
+using TravelApp.API.DatabaseSelection;
 
 namespace TravelApp.API.DependencyInjection
 {
@@ -10,6 +11,8 @@ namespace TravelApp.API.DependencyInjection
         {
             services.AddSwaggerGen(options =>
             {
+                options.OperationFilter<DatabaseProviderOperationFilter>();
+
                 string xmlFileName = $"{typeof(Program).Assembly.GetName().Name}.xml";
                 string xmlFilePath = Path.Combine(AppContext.BaseDirectory, xmlFileName);
 

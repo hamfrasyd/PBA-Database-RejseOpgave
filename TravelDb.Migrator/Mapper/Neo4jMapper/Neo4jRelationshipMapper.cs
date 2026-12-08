@@ -96,7 +96,8 @@ public static class Neo4jRelationshipMapper
                 "EarnedAchievement",
                 "User", "User_Id",
                 "Achievement", "Achievement_Id",
-                "Earned"),
+                "Earned",
+                ["EarnedAt"]),
 
             new Relation(
                 "Invite",
@@ -134,7 +135,9 @@ public static class Neo4jRelationshipMapper
                 $"MATCH (b:`{mapping.ToLabel}` " +
                 "{id: row.toId}) " +
                 $"MERGE (a)-[r:`{mapping.Type}`]->(b) " +
+                "SET r += row.properties " +
                 "RETURN count(r) AS total";
+
 
             foreach (var batch in rows.Chunk(500))
             {
@@ -143,11 +146,18 @@ public static class Neo4jRelationshipMapper
                         row.TryGetValue(mapping.FromColumn, out var from)
                         && from != null
                         && row.TryGetValue(mapping.ToColumn, out var to)
-                        && to != null).Select(row => new
+                        && to != null)
+                    .Select(row => new
                     {
-                        fromId = Convert.ToInt64(row[mapping.FromColumn], CultureInfo.InvariantCulture),
+                        fromId = Convert.ToInt64(
+                            row[mapping.FromColumn],
+                            CultureInfo.InvariantCulture),
 
-                        toId = Convert.ToInt64(row[mapping.ToColumn], CultureInfo.InvariantCulture)
+                        toId = Convert.ToInt64(
+                            row[mapping.ToColumn],
+                            CultureInfo.InvariantCulture),
+
+                        properties = MapRelationshipProperties(row, mapping)
                     })
                     .ToList();
 
@@ -178,11 +188,37 @@ public static class Neo4jRelationshipMapper
     /// <param name="ToLabel">The node label at the end of the link.</param>
     /// <param name="ToColumn">The column that holds the end node's id.</param>
     /// <param name="Type">The relationship name in Neo4j.</param>
+    /// <param name="PropertyColumns">PropertyColumns beskriver, hvilke kolonner fra SQL-tabellen vi ønsker at gemme på relationshipen.</param>
     private record Relation(
-        string Table,
-        string FromLabel,
-        string FromColumn,
-        string ToLabel,
-        string ToColumn,
-        string Type);
+    string Table,
+    string FromLabel,
+    string FromColumn,
+    string ToLabel,
+    string ToColumn,
+    string Type,
+    string[]? PropertyColumns = null);
+
+    /// <summary>
+    /// Maps SQL columns to Neo4j relationship properties.
+    /// </summary>
+    private static Dictionary<string, object> MapRelationshipProperties(Dictionary<string, object?> row, Relation mapping)
+    {
+        Dictionary<string, object> properties = new();
+
+        if (mapping.PropertyColumns is null)
+        {
+            return properties;
+        }
+
+        foreach (string column in mapping.PropertyColumns)
+        {
+            if (!row.TryGetValue(column, out object? value) || value is null)
+            {
+                throw new InvalidOperationException($"Missing property '{column}' " + $"for relationship '{mapping.Type}'.");
+            }
+            properties[column] = Neo4jValueMapper.ConvertValue(column, value);
+        }
+        return properties;
+    }
 }
+

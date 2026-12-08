@@ -44,6 +44,12 @@ public class Neo4jDBService
             CREATE CONSTRAINT group_id IF NOT EXISTS
             FOR (g:Group)
             REQUIRE g.id IS UNIQUE
+            """,
+
+            """
+            CREATE CONSTRAINT achievement_id IF NOT EXISTS
+            FOR (a:Achievement)
+            REQUIRE a.id IS UNIQUE
             """
         };
 

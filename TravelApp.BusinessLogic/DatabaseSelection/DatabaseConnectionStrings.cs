@@ -9,5 +9,8 @@ namespace TravelApp.BusinessLogic.DatabaseSelection
         public string? Mongo { get; init; } // Not implemented yet, so nullable for now
         /// <summary>Gets the Neo4j connection string.</summary>
         public string? Neo4j { get; init; } // Not implemented yet, so nullable for now
+
+        /// <summary>Gets the Neo4j database name.</summary>
+        public required string Neo4jDatabaseName { get; init; }
     }
 }

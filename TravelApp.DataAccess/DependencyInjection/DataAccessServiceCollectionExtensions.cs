@@ -67,10 +67,7 @@ namespace TravelApp.DataAccess.DependencyInjection
 
             string password = Require(configuration, "Neo4jLogin:Password");
 
-            services.AddSingleton<IDriver>(_ =>
-                GraphDatabase.Driver(
-                    uri,
-                    AuthTokens.Basic(username, password)));
+            services.AddSingleton<IDriver>(_ => GraphDatabase.Driver(uri, AuthTokens.Basic(username, password)));
         }
 
         private static void RegisterUnitOfWorkFactory(

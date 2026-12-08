@@ -46,16 +46,18 @@ public static class Neo4jNodeMapper
 
                     foreach (var (column, value) in row)
                     {
+                        if (label == "Activity" && column is ("Id" or "City_Id"))
+                        {
+                            continue;
+                        }
+
                         if (value != null)
                         {
                             properties[column] = Neo4jValueMapper.ConvertValue(column, value);
                         }
                     }
 
-                    long id = Convert.ToInt64(
-                        row["Id"],
-                        CultureInfo.InvariantCulture);
-
+                    long id = Convert.ToInt64(row["Id"], CultureInfo.InvariantCulture);
                     properties["id"] = id;
 
                     return new

@@ -1,73 +1,58 @@
-﻿
-using Neo4j.Driver;
+﻿using Neo4j.Driver;
 using TravelDb.Migrator.Models;
 
 namespace TravelDb.Migrator.Services;
 
-/// <summary>Copies the SQL data into Neo4j.</summary>
-public class Neo4jMigrationService
+/// <summary>Imports a SQL snapshot into a fresh Neo4j graph.</summary>
+public class Neo4jMigrationService(string uri, string username, string password, string database)
 {
-    private readonly string _uri;
-    private readonly string _username;
-    private readonly string _password;
-    private readonly string _database;
+    private static readonly string[] SequenceNames =
+    [
+        "Continent", "Country", "City", "Activity", "Trip", "User", "Review", "Post",
+        "Achievement", "Invite", "Group", "ReviewAudit", "Friendship"
+    ];
 
-    /// <summary>Stores the Neo4j address, user, and database.</summary>
-    /// <param name="uri">The Neo4j address, for example neo4j+s://instance.databases.neo4j.io.</param>
-    /// <param name="username">The Aura username, which is the instance id.</param>
-    /// <param name="password">The password shown once when the Aura instance was created.</param>
-    /// <param name="database">The Aura database name, which is the instance id.</param>
-    public Neo4jMigrationService(string uri, string username, string password, string database)
-    {
-        _uri = uri;
-        _username = username;
-        _password = password;
-        _database = database;
-    }
-
-    /// <summary>Creates Neo4j nodes and the links between them.</summary>
-    /// <param name="snapshot">The copied SQL data.</param>
-    /// <returns>A task that finishes when the graph has been written.</returns>
-    // Migrerer SQL-data til Neo4j.
+    /// <summary>Creates and validates the graph in one transaction (for the demo dataset).</summary>
     public async Task MigrateAsync(SqlSnapshot snapshot)
     {
-        // Opretter forbindelse til Neo4j.
-        await using var driver = GraphDatabase.Driver(_uri, AuthTokens.Basic(_username, _password));
-
-        // Kontrollerer at Neo4j er tilgængelig.
+        await using IDriver driver = GraphDatabase.Driver(uri, AuthTokens.Basic(username, password));
         await driver.VerifyConnectivityAsync();
+        await using IAsyncSession session = driver.AsyncSession(config => config.WithDatabase(database));
+        await using IAsyncTransaction transaction = await session.BeginTransactionAsync();
 
-        // Opretter en session til databasen.
-        await using var session = driver.AsyncSession(config => config.WithDatabase(_database));
+        // Never silently overwrite or delete graph data. This version is a fresh import, not a sync.
+        await Neo4jNodeMapper.CheckCountAsync(transaction,
+            "MATCH (n) RETURN count(n) AS total", new { }, 0,
+            "Target graph must be empty before a fresh import");
 
-        // Opretter først nodes fra SQL-tabellerne.
-        await Neo4jNodeMapper.MigrateAsync(session, snapshot);
+        long nodeCount = await Neo4jNodeMapper.MigrateAsync(transaction, snapshot);
+        long relationshipCount = await Neo4jRelationshipMapper.MigrateAsync(transaction, snapshot);
+        await InitializeSequencesAsync(transaction, snapshot);
 
-        // Opretter derefter relationships mellem nodes.
-        await Neo4jRelationshipMapper.MigrateAsync(session, snapshot);
+        await Neo4jNodeMapper.CheckCountAsync(transaction,
+            "MATCH (n) RETURN count(n) AS total", new { }, nodeCount + SequenceNames.Length, "Graph node total");
+        await Neo4jNodeMapper.CheckCountAsync(transaction,
+            "MATCH ()-[r]->() RETURN count(r) AS total", new { }, relationshipCount, "Graph relationship total");
 
-        await InitializeActivitySequenceAsync(session);
+        await transaction.CommitAsync();
+        Console.WriteLine($"Neo4j validated: {nodeCount} data nodes, {relationshipCount} relationships, {SequenceNames.Length} sequences.");
     }
 
-    /// <summary>
-    /// Initializes the activity ID sequence from migrated data.
-    /// </summary>
-    private static async Task InitializeActivitySequenceAsync(IAsyncSession session)
+    private static async Task InitializeSequencesAsync(IAsyncTransaction transaction, SqlSnapshot snapshot)
     {
         const string query = """
-        MATCH (activity:Activity)
-        WITH coalesce(max(activity.id), 0) AS maxId
-        MERGE (sequence:IdSequence {name: 'Activity'})
-        ON CREATE SET sequence.value = maxId
-        ON MATCH SET sequence.value =
-            CASE
-                WHEN sequence.value < maxId THEN maxId
-                ELSE sequence.value
-            END
-        """;
+            MERGE (s:IdSequence {name: $name})
+            ON CREATE SET s.value = $maxId
+            ON MATCH SET s.value = CASE WHEN s.value < $maxId THEN $maxId ELSE s.value END
+            RETURN count(s) AS total
+            """;
 
-        IResultCursor result = await session.RunAsync(query);
-
-        await result.ConsumeAsync(); 
+        foreach (string name in SequenceNames)
+        {
+            long maxId = snapshot.GetRows("dbo." + name)
+                .Select(row => Neo4jValueMapper.ReadId(row, "Id"))
+                .DefaultIfEmpty(0L).Max();
+            await Neo4jNodeMapper.CheckCountAsync(transaction, query, new { name, maxId }, 1, $"Sequence {name}");
+        }
     }
 }

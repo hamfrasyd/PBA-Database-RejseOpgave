@@ -357,16 +357,41 @@ BEGIN TRY
         ON InsertedTrip.TripId = Trip.Id
     WHERE InsertedTrip.TripNumber <= @CompletedTripCount;
 
-    -- 7. Venskaber: 100 brugere forbindes i en ring uden gentagne par.
+    -- 7. Venskaber: et selvstændigt socialt netværk
+-- med varierende antal venner og fælles venner.
 
-    INSERT INTO dbo.Friendship (UserA_Id, UserB_Id, StartDate)
+    INSERT INTO dbo.Friendship (
+        UserA_Id,
+        UserB_Id,
+        StartDate
+    )
     SELECT
         FirstUser.UserId,
-        NextUser.UserId,
+        SecondUser.UserId,
         DATEADD(DAY, -(100 + FirstUser.UserNumber), @CurrentUtc)
     FROM @InsertedUsers AS FirstUser
-    JOIN @InsertedUsers AS NextUser
-        ON NextUser.UserNumber = (FirstUser.UserNumber % 100) + 1;
+    JOIN @InsertedUsers AS SecondUser
+        ON FirstUser.UserNumber < SecondUser.UserNumber
+    WHERE
+        -- Grundlæggende sammenhængende netværk.
+        SecondUser.UserNumber = FirstUser.UserNumber + 1
+
+        OR (
+            FirstUser.UserNumber = 1
+            AND SecondUser.UserNumber = 100
+        )
+
+        -- Ekstra venskaber med fælles venner.
+        OR (
+            FirstUser.UserNumber <= 50
+            AND SecondUser.UserNumber = FirstUser.UserNumber + 2
+        )
+
+        -- Ekstra forbindelser på tværs af netværket.
+        OR (
+            FirstUser.UserNumber <= 25
+            AND SecondUser.UserNumber = FirstUser.UserNumber + 7
+        );
 
     -- 8. Opslag: 50 opslag fordelt på de første 50 brugere.
 
@@ -422,6 +447,72 @@ BEGIN TRY
     ) AS Reviewer
     WHERE InsertedTrip.TripNumber <= 50;
 
+        -- 10. Invitationer: 30 invitationer til fremtidige rejser.
+
+    -- 10 afventende, 10 accepterede og 10 afviste.
+    DECLARE @InsertedInvites TABLE (
+        InviteId INT PRIMARY KEY
+    );
+
+    INSERT INTO dbo.Invite (
+        Trip_Id,
+        Receiver_Id,
+        Sender_Id,
+        IsAccepted,
+        SendDate
+    )
+    OUTPUT inserted.Id INTO @InsertedInvites (InviteId)
+    SELECT
+        InsertedTrip.TripId,
+        Receiver.UserId,
+        Sender.UserId,
+        CASE InsertedTrip.TripNumber % 3
+            WHEN 0 THEN CAST(NULL AS BIT)
+            WHEN 1 THEN CAST(1 AS BIT)
+            ELSE CAST(0 AS BIT)
+        END,
+        DATEADD(DAY, -1, @CurrentUtc)
+    FROM @InsertedTrips AS InsertedTrip
+    JOIN @InsertedUsers AS Sender
+        ON Sender.UserNumber =
+            InsertedTrip.TripNumber - @GroupTripCount
+    JOIN @InsertedUsers AS Receiver
+        ON Receiver.UserNumber =
+            Sender.UserNumber + 1
+    WHERE InsertedTrip.TripNumber > @CompletedTripCount
+      AND InsertedTrip.TripNumber <= @CompletedTripCount + 30
+      AND EXISTS (
+          SELECT 1
+          FROM dbo.TripParticipant AS Participant
+          WHERE Participant.Trip_Id = InsertedTrip.TripId
+            AND Participant.User_Id = Sender.UserId
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM dbo.TripParticipant AS Participant
+          WHERE Participant.Trip_Id = InsertedTrip.TripId
+            AND Participant.User_Id = Receiver.UserId
+      );
+
+    -- Accepterede invitationer medfører deltagelse på rejsen.
+    INSERT INTO dbo.TripParticipant (
+        User_Id,
+        Trip_Id
+    )
+    SELECT
+        Invitation.Receiver_Id,
+        Invitation.Trip_Id
+    FROM dbo.Invite AS Invitation
+    JOIN @InsertedInvites AS InsertedInvite
+        ON InsertedInvite.InviteId = Invitation.Id
+    WHERE Invitation.IsAccepted = 1
+      AND NOT EXISTS (
+          SELECT 1
+          FROM dbo.TripParticipant AS Participant
+          WHERE Participant.Trip_Id = Invitation.Trip_Id
+            AND Participant.User_Id = Invitation.Receiver_Id
+      );
+
     -- 10. Kontroller testsættet før transaktionen gemmes.
 
     IF (SELECT COUNT(*) FROM @InsertedUsers) <> 100
@@ -438,9 +529,9 @@ BEGIN TRY
         FROM dbo.Friendship AS Friendship
         JOIN @InsertedUsers AS FirstUser ON FirstUser.UserId = Friendship.UserA_Id
         JOIN @InsertedUsers AS SecondUser ON SecondUser.UserId = Friendship.UserB_Id
-    ) <> 100
-    BEGIN
-        THROW 50002, 'Expected 100 friendships between fixture users.', 1;
+    ) <> 175
+BEGIN
+    THROW 50002, 'Expected 175 friendships between fixture users.', 1;
     END;
 
     IF EXISTS (
@@ -478,19 +569,24 @@ BEGIN TRY
 
     COMMIT TRANSACTION;
 
+
     -- Resultat og ID-oversigt til manuel kontrol af testsættet.
     SELECT
-        @FixtureRunCode AS FixtureRun,
-        100 AS AddedUsers,
-        100 AS AddedTrips,
-        50 AS GroupTrips,
-        50 AS SoloTrips,
-        25 AS AddedGroups,
-        100 AS AddedFriendships,
-        50 AS AddedPosts,
-        50 AS AddedReviews,
-        60 AS CompletedTrips,
-        40 AS PlannedTrips;
+    @FixtureRunCode AS FixtureRun,
+    100 AS AddedUsers,
+    100 AS AddedTrips,
+    50 AS GroupTrips,
+    50 AS NonGroupTrips,
+    25 AS AddedGroups,
+    175 AS AddedFriendships,
+    50 AS AddedPosts,
+    50 AS AddedReviews,
+    60 AS CompletedTrips,
+    40 AS PlannedTrips,
+    30 AS AddedInvitations,
+    10 AS PendingInvitations,
+    10 AS AcceptedInvitations,
+    10 AS DeclinedInvitations;
 
     SELECT N'User' AS Entity, UserNumber AS Seq, UserId AS Id FROM @InsertedUsers
     UNION ALL

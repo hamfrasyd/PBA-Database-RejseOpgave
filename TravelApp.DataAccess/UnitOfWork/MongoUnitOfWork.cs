@@ -16,6 +16,7 @@ namespace TravelApp.DataAccess.UnitOfWork
         private readonly IMongoDatabase _database;
         private readonly IClientSessionHandle _session;
         private readonly ILogger<MongoUnitOfWork> _logger;
+        private readonly MongoIdGenerator _idGenerator;
 
 
         public IAchievementRepository Achievements { get; }
@@ -45,12 +46,11 @@ namespace TravelApp.DataAccess.UnitOfWork
             _session = client.StartSession();
             _session.StartTransaction();
 
-            Achievements = new MongoAchievementRepository(
-                _database, _session);
+             _idGenerator = new MongoIdGenerator(_database, _session);
 
             Achievements = new MongoAchievementRepository(_database, _session);
-            //Activities = new MongoActivitiesRepository(_database, _session);
-            //Locations = new MongoLocationsRepository(_database, _session);
+            Activities = new MongoActivitiesRepository(_database, _session, _idGenerator);
+            Locations = new MongoLocationsRepository(_database, _session, _idGenerator);
             //Trips = new MongoTripRepository(_database, _session);
             //Users = new MongoUserRepository(_database, _session);
             //Posts = new MongoPostRepository(_database, _session);

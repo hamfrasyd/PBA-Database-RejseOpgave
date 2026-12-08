@@ -66,6 +66,8 @@ namespace TravelApp.DataAccess.SQLRepositories.EntityFramework
         public DbSet<DestinationStatsView> DestinationStatsViews => Set<DestinationStatsView>();
         /// <summary>Gets the trip overview views.</summary>
         public DbSet<TripOverviewView> TripOverviewViews => Set<TripOverviewView>();
+        /// <summary>Gets the saved activity recommendation entities.</summary>
+        public DbSet<ActivityRecommendation> ActivityRecommendationEntities => Set<ActivityRecommendation>();
 
         /// <summary>Configures the SQL schema mappings.</summary>
         /// <param name="modelBuilder">The model builder used to configure the entities.</param>
@@ -100,9 +102,35 @@ namespace TravelApp.DataAccess.SQLRepositories.EntityFramework
             {
                 entity.ToTable("Activity", "dbo");
                 entity.HasKey(item => item.Id).HasName("PK_Activity");
+
+
                 entity.Property<int>("CityId").HasColumnName("City_Id").IsRequired();
                 entity.Property(item => item.Name).HasMaxLength(128);
                 entity.Property(item => item.Description).HasMaxLength(1024);
+            });
+
+            modelBuilder.Entity<ActivityRecommendation>(entity =>
+            {
+                entity.ToTable("ActivityRecommendation", "dbo", table =>
+                {
+                    table.HasCheckConstraint("CK_ActivityRecommendation_Age", "[AgeAtGeneration] BETWEEN 0 AND 130");
+                    table.HasCheckConstraint("CK_ActivityRecommendation_Reason", "LEN(LTRIM(RTRIM([Reason]))) > 0");
+                    table.HasCheckConstraint("CK_ActivityRecommendation_ModelName", "LEN(LTRIM(RTRIM([ModelName]))) > 0");
+                    table.HasCheckConstraint("CK_ActivityRecommendation_PromptVersion", "LEN(LTRIM(RTRIM([PromptVersion]))) > 0");
+                });
+
+                entity.HasKey(item => item.Id).HasName("PK_ActivityRecommendation");
+                entity.Property<int>("UserId").HasColumnName("User_Id").IsRequired();
+                entity.Property<int>("CityId").HasColumnName("City_Id").IsRequired();
+                entity.Property<int>("ActivityId").HasColumnName("Activity_Id").IsRequired();
+                entity.Property(item => item.Reason).HasMaxLength(1024).IsRequired();
+                entity.Property(item => item.AgeAtGeneration).IsRequired();
+
+                // SQL Server supplies the timestamp when no value is provided.
+                entity.Property(item => item.CreatedAtUtc).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
+                entity.Property(item => item.ModelName).HasMaxLength(128).IsRequired();
+                entity.Property(item => item.PromptVersion).HasMaxLength(32).IsRequired();
+                entity.HasIndex("UserId", "CityId", nameof(ActivityRecommendation.CreatedAtUtc), nameof(ActivityRecommendation.Id)).IsDescending(false, false, true, true).HasDatabaseName("IX_ActivityRecommendation_User_City_CreatedAt");
             });
 
             modelBuilder.Entity<Trip>(entity =>
@@ -323,6 +351,30 @@ namespace TravelApp.DataAccess.SQLRepositories.EntityFramework
                 .IsRequired()
                 .OnDelete(DeleteBehavior.NoAction)
                 .HasConstraintName("FK_Activity_City_CityId");
+
+            modelBuilder.Entity<ActivityRecommendation>()
+                .HasOne(item => item.User)
+                .WithMany()
+                .HasForeignKey("UserId")
+                .IsRequired()
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_ActivityRecommendation_User_UserId");
+
+            modelBuilder.Entity<ActivityRecommendation>()
+                .HasOne(item => item.City)
+                .WithMany()
+                .HasForeignKey("CityId")
+                .IsRequired()
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_ActivityRecommendation_City_CityId");
+
+            modelBuilder.Entity<ActivityRecommendation>()
+                .HasOne(item => item.Activity)
+                .WithMany()
+                .HasForeignKey("ActivityId")
+                .IsRequired()
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_ActivityRecommendation_Activity_ActivityId");
 
             modelBuilder.Entity<TravelUser>()
                 .HasOne(item => item.City)

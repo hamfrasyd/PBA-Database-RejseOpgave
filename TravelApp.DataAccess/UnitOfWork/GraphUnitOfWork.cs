@@ -34,12 +34,10 @@ namespace TravelApp.DataAccess.UnitOfWork
         public IFriendshipRepository Friendships { get; }
         /// <inheritdoc/>
         public IInvitationRepository Invitations { get; }
-
-        /// <summary>
-        /// Initializes a new instance of the SQL unit of work with the specified database connection and logger.
-        /// </summary>
-        /// <param name="connectionString">The connection string used to configure the SQL Server data context.</param>
-        /// <param name="logger">The logger used to record unit-of-work activity and diagnostics.</param>
+        /// <inheritdoc/>
+        public IActivityRecommendationRepository ActivityRecommendations => throw new NotSupportedException("Activity recommendations are currently supported only for SQL.");
+       
+        /// <summary>Initializes a new instance of the SQL unit of work with the specified database connection and logger.</summary>
         public GraphUnitOfWork(IDriver driver, string database, ILogger<GraphUnitOfWork> logger)
         {
             _logger = logger;

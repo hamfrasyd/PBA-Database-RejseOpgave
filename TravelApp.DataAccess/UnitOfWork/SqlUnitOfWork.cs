@@ -29,12 +29,12 @@ namespace TravelApp.DataAccess.UnitOfWork
         public IGroupRepository Groups { get; }
         /// <inheritdoc/>
         public IReviewRepository Reviews { get; }
-
         /// <inheritdoc/>
         public IFriendshipRepository Friendships { get; }
-
         /// <inheritdoc/>
         public IInvitationRepository Invitations { get; }
+        /// <inheritdoc/>
+        public IActivityRecommendationRepository ActivityRecommendations { get; }
 
         /// <summary>
         /// Initializes a new instance of the SQL unit of work with the specified database connection and logger.
@@ -58,6 +58,7 @@ namespace TravelApp.DataAccess.UnitOfWork
             Reviews = new SqlReviewRepository(_context);
             Friendships = new SqlFriendshipRepository(_context);
             Invitations = new SqlInvitationRepository(_context);
+            ActivityRecommendations = new SqlActivityRecommendationRepository(_context);
         }
 
         /// <summary>Persists all pending EF Core changes as one atomic database save.</summary>

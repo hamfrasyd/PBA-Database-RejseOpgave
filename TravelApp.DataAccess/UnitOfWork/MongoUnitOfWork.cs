@@ -28,7 +28,9 @@ namespace TravelApp.DataAccess.UnitOfWork
         public IReviewRepository Reviews { get; }
         public IFriendshipRepository Friendships { get; }
         public IInvitationRepository Invitations { get; }
-
+        /// <inheritdoc/>
+        public IActivityRecommendationRepository ActivityRecommendations => throw new NotSupportedException("Activity recommendations are currently supported only for SQL."); 
+        
         static MongoUnitOfWork()
         {
             RegisterMongoConventions();

@@ -11,6 +11,7 @@ using TravelApp.DataAccess.MongoRepositories;
 
 namespace TravelApp.DataAccess.UnitOfWork
 {
+    /// <summary>Coordinates MongoDB repositories and transaction management for a unit of work.</summary>
     public class MongoUnitOfWork : IUnitOfWork
     {
         private readonly IMongoDatabase _database;

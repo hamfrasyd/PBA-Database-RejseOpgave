@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Neo4j.Driver;
 using TravelApp.BusinessLogic.DatabaseSelection;
 using TravelApp.BusinessLogic.Interfaces;
 
@@ -10,17 +11,21 @@ namespace TravelApp.DataAccess.UnitOfWork
     {
         private readonly DatabaseConnectionStrings _connectionStrings;
         private readonly SelectedDatabaseProvider _providerSelection;
+        private readonly IDriver _driver;
         private readonly ILoggerFactory _loggerFactory;
+
 
         /// <summary>Initializes a new instance of the <see cref="UnitOfWorkFactory"/> class.</summary>
         /// <param name="connectionStrings">The configured database connection strings.</param>
         /// <param name="providerSelection">The selected database provider.</param>
         /// <param name="loggerFactory">The logger factory used by the created unit of work.</param>
-        public UnitOfWorkFactory(DatabaseConnectionStrings connectionStrings, SelectedDatabaseProvider providerSelection, ILoggerFactory loggerFactory)
+        /// <param name="driver">The Neo4j driver instance.</param>
+        public UnitOfWorkFactory(DatabaseConnectionStrings connectionStrings, SelectedDatabaseProvider providerSelection, ILoggerFactory loggerFactory, IDriver driver)
         {
             _connectionStrings = connectionStrings;
             _providerSelection = providerSelection;
             _loggerFactory = loggerFactory;
+            _driver = driver;
         }
 
         /// <summary>Creates a unit of work for the selected database provider.</summary>
@@ -38,8 +43,7 @@ namespace TravelApp.DataAccess.UnitOfWork
                     throw new NotSupportedException($"Database provider '{_providerSelection.Provider}' is not implemented yet.");
 
                 case DatabaseProviderTypes.Graph:
-                    throw new NotSupportedException($"Database provider '{_providerSelection.Provider}' is not implemented yet.");
-
+                    return new GraphUnitOfWork(_driver, _connectionStrings.Neo4jDatabaseName, _loggerFactory.CreateLogger<GraphUnitOfWork>());
                 default:
                     throw new InvalidOperationException("Unknown database provider.");
             }

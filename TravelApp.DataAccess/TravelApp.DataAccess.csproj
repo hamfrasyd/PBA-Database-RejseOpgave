@@ -9,7 +9,6 @@
 
 	<ItemGroup>
 		<Folder Include="MongoRepositories\" />
-		<Folder Include="GraphRepositories\" />
 	</ItemGroup>
 
 	<ItemGroup>

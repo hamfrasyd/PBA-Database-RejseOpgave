@@ -27,7 +27,8 @@ public class MongoDBService
             "cities",
             "activities",
             "groups",
-            "achievements"
+            "achievements",
+            "counters"
         };
 
         // Find eksisterende collections

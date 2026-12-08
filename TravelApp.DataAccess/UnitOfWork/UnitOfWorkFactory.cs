@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Neo4j.Driver;
 using TravelApp.BusinessLogic.DatabaseSelection;
 using TravelApp.BusinessLogic.Interfaces;
+using TravelApp.DataAccess.MongoRepositories;
 
 namespace TravelApp.DataAccess.UnitOfWork
 {
@@ -13,7 +14,6 @@ namespace TravelApp.DataAccess.UnitOfWork
         private readonly SelectedDatabaseProvider _providerSelection;
         private readonly IDriver _driver;
         private readonly ILoggerFactory _loggerFactory;
-
 
         /// <summary>Initializes a new instance of the <see cref="UnitOfWorkFactory"/> class.</summary>
         /// <param name="connectionStrings">The configured database connection strings.</param>
@@ -40,7 +40,7 @@ namespace TravelApp.DataAccess.UnitOfWork
                     return new SqlUnitOfWork(_connectionStrings.Sql, _loggerFactory.CreateLogger<SqlUnitOfWork>());
 
                 case DatabaseProviderTypes.Mongo:
-                    throw new NotSupportedException($"Database provider '{_providerSelection.Provider}' is not implemented yet.");
+                    return new MongoUnitOfWork(_connectionStrings.Mongo, _loggerFactory.CreateLogger<MongoUnitOfWork>());
 
                 case DatabaseProviderTypes.Graph:
                     return new GraphUnitOfWork(_driver, _connectionStrings.Neo4jDatabaseName, _loggerFactory.CreateLogger<GraphUnitOfWork>());

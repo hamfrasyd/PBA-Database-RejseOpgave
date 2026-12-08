@@ -77,6 +77,21 @@ ALTER TABLE dbo.ReviewAudit ALTER COLUMN ActionName VARCHAR(6) NOT NULL;
 ALTER TABLE dbo.ReviewAudit ALTER COLUMN ChangedAtUtc DATETIME2(7) NOT NULL;
 ALTER TABLE dbo.ReviewAudit ALTER COLUMN LoginName SYSNAME NOT NULL;
 
+-- Et aktivitetsforslag skal have en bruger, en by og en aktivitet.
+-- Begrundelse, alder og oplysninger om genereringen skal også være udfyldt.
+ALTER TABLE dbo.ActivityRecommendation ALTER COLUMN User_Id INT NOT NULL;
+ALTER TABLE dbo.ActivityRecommendation ALTER COLUMN City_Id INT NOT NULL;
+ALTER TABLE dbo.ActivityRecommendation ALTER COLUMN Activity_Id INT NOT NULL;
+ALTER TABLE dbo.ActivityRecommendation ALTER COLUMN Reason NVARCHAR(1024) NOT NULL;
+ALTER TABLE dbo.ActivityRecommendation ALTER COLUMN AgeAtGeneration INT NOT NULL;
+ALTER TABLE dbo.ActivityRecommendation ALTER COLUMN CreatedAtUtc DATETIME2 NOT NULL;
+ALTER TABLE dbo.ActivityRecommendation ALTER COLUMN ModelName NVARCHAR(128) NOT NULL;
+ALTER TABLE dbo.ActivityRecommendation ALTER COLUMN PromptVersion NVARCHAR(32) NOT NULL;
+
+-- Gemmer automatisk det aktuelle UTC-tidspunkt, hvis tidspunktet ikke angives.
+ALTER TABLE dbo.ActivityRecommendation
+ADD CONSTRAINT DF_ActivityRecommendation_CreatedAtUtc
+DEFAULT SYSUTCDATETIME() FOR CreatedAtUtc;
 
 -- Trin B: Sæt felter der må være NULL
 ALTER TABLE dbo.Activity ALTER COLUMN Description NVARCHAR(1024) NULL;

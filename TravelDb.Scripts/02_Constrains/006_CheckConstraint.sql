@@ -26,3 +26,23 @@ CHECK (Role IN (N'User', N'Admin'));
 ALTER TABLE dbo.ReviewAudit
 ADD CONSTRAINT CK_ReviewAudit_ActionName
 CHECK (ActionName IN ('INSERT', 'UPDATE', 'DELETE'));
+
+-- Brugerens alder ved genereringen skal være mellem 0 og 130 år.
+ALTER TABLE dbo.ActivityRecommendation
+ADD CONSTRAINT CK_ActivityRecommendation_Age
+CHECK (AgeAtGeneration BETWEEN 0 AND 130);
+
+-- AI'ens begrundelse må ikke være tom eller kun indeholde mellemrum.
+ALTER TABLE dbo.ActivityRecommendation
+ADD CONSTRAINT CK_ActivityRecommendation_Reason
+CHECK (LEN(LTRIM(RTRIM(Reason))) > 0);
+
+-- Navnet på den anvendte AI-model skal være udfyldt.
+ALTER TABLE dbo.ActivityRecommendation
+ADD CONSTRAINT CK_ActivityRecommendation_ModelName
+CHECK (LEN(LTRIM(RTRIM(ModelName))) > 0);
+
+-- Promptversionen skal være udfyldt, så genereringens instruktion kan identificeres.
+ALTER TABLE dbo.ActivityRecommendation
+ADD CONSTRAINT CK_ActivityRecommendation_PromptVersion
+CHECK (LEN(LTRIM(RTRIM(PromptVersion))) > 0);

@@ -24,8 +24,8 @@ namespace TravelApp.BusinessLogic.Handlers.DatabaseSelection.GetDatabaseProvider
                 Choices =
                 [
                     new DatabaseProviderOptionResponse { Name = DatabaseProviderTypes.Sql.ToString(), IsImplemented = true },
-                    new DatabaseProviderOptionResponse { Name = DatabaseProviderTypes.Mongo.ToString(), IsImplemented = false },
-                    new DatabaseProviderOptionResponse { Name = DatabaseProviderTypes.Graph.ToString(), IsImplemented = false }
+                    new DatabaseProviderOptionResponse { Name = DatabaseProviderTypes.Mongo.ToString(), IsImplemented = true },
+                    new DatabaseProviderOptionResponse { Name = DatabaseProviderTypes.Graph.ToString(), IsImplemented = true }
                 ]
             };
 

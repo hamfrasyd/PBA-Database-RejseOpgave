@@ -42,15 +42,13 @@ public static class Neo4jNodeMapper
             {
                 var data = batch.Select(row =>
                 {
-                    var properties =
-                        new Dictionary<string, object>();
+                    var properties = new Dictionary<string, object>();
 
                     foreach (var (column, value) in row)
                     {
                         if (value != null)
                         {
-                            properties[column] =
-                                ConvertValue(value);
+                            properties[column] = Neo4jValueMapper.ConvertValue(column, value);
                         }
                     }
 
@@ -74,27 +72,5 @@ public static class Neo4jNodeMapper
                 await cursor.ConsumeAsync();
             }
         }
-    }
-
-    /// <summary>Turns a SQL value into a value Neo4j can store.</summary>
-    /// <param name="value">The SQL value.</param>
-    /// <returns>A text, number, or other simple value Neo4j accepts.</returns>
-    private static object ConvertValue(object value)
-    {
-        return value switch
-        {
-            DateTime date => date.ToString("O"),
-            DateTimeOffset date => date.ToString("O"),
-
-            decimal number => number.ToString(CultureInfo.InvariantCulture),
-
-            Guid guid => guid.ToString(),
-
-            byte[] bytes => Convert.ToBase64String(bytes),
-
-            TimeSpan time => time.ToString(),
-
-            _ => value
-        };
     }
 }

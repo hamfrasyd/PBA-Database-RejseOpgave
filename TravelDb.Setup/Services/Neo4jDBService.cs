@@ -50,6 +50,18 @@ public class Neo4jDBService
             CREATE CONSTRAINT achievement_id IF NOT EXISTS
             FOR (a:Achievement)
             REQUIRE a.id IS UNIQUE
+            """,
+
+            """
+            CREATE CONSTRAINT activity_id IF NOT EXISTS
+            FOR (a:Activity)
+            REQUIRE a.id IS UNIQUE
+            """,
+
+            """
+            CREATE CONSTRAINT id_sequence_name IF NOT EXISTS
+            FOR (s:IdSequence)
+            REQUIRE s.name IS UNIQUE
             """
         };
 

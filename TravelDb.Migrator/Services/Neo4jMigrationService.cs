@@ -45,5 +45,29 @@ public class Neo4jMigrationService
 
         // Opretter derefter relationships mellem nodes.
         await Neo4jRelationshipMapper.MigrateAsync(session, snapshot);
+
+        await InitializeActivitySequenceAsync(session);
+    }
+
+    /// <summary>
+    /// Initializes the activity ID sequence from migrated data.
+    /// </summary>
+    private static async Task InitializeActivitySequenceAsync(IAsyncSession session)
+    {
+        const string query = """
+        MATCH (activity:Activity)
+        WITH coalesce(max(activity.id), 0) AS maxId
+        MERGE (sequence:IdSequence {name: 'Activity'})
+        ON CREATE SET sequence.value = maxId
+        ON MATCH SET sequence.value =
+            CASE
+                WHEN sequence.value < maxId THEN maxId
+                ELSE sequence.value
+            END
+        """;
+
+        IResultCursor result = await session.RunAsync(query);
+
+        await result.ConsumeAsync(); 
     }
 }

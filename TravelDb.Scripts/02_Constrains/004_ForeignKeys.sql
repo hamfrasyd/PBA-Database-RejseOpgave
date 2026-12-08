@@ -105,3 +105,18 @@ FOREIGN KEY (Group_Id) REFERENCES dbo.[Group](Id) ON DELETE CASCADE;
 ALTER TABLE dbo.UserAccount
 ADD CONSTRAINT FK_UserAccount_User
 FOREIGN KEY (TravelUserId) REFERENCES dbo.[User](Id);
+
+-- Knytter aktivitetsforslaget til den bruger, det er genereret til.
+ALTER TABLE dbo.ActivityRecommendation
+ADD CONSTRAINT FK_ActivityRecommendation_User_UserId
+FOREIGN KEY (User_Id) REFERENCES dbo.[User](Id);
+
+-- Knytter aktivitetsforslaget til den by, brugeren har valgt.
+ALTER TABLE dbo.ActivityRecommendation
+ADD CONSTRAINT FK_ActivityRecommendation_City_CityId
+FOREIGN KEY (City_Id) REFERENCES dbo.City(Id);
+
+-- Sikrer, at forslaget henviser til en eksisterende aktivitet.
+ALTER TABLE dbo.ActivityRecommendation
+ADD CONSTRAINT FK_ActivityRecommendation_Activity_ActivityId
+FOREIGN KEY (Activity_Id) REFERENCES dbo.Activity(Id);

@@ -57,3 +57,7 @@ ADD CONSTRAINT PK_UserAccount PRIMARY KEY (TravelUserId);
 
 ALTER TABLE dbo.ReviewAudit
 ADD CONSTRAINT PK_ReviewAudit PRIMARY KEY (Id);
+
+-- Identificerer hvert aktivitetsforslag entydigt.
+ALTER TABLE dbo.ActivityRecommendation
+ADD CONSTRAINT PK_ActivityRecommendation PRIMARY KEY (Id);

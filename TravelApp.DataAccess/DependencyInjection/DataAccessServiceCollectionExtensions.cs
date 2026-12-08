@@ -9,6 +9,13 @@ namespace TravelApp.DataAccess.DependencyInjection
     /// <summary>Registers database configuration and the provider-neutral Unit of Work factory.</summary>
     public static class DataAccessServiceCollectionExtensions
     {
+        /// <summary>Holds the connection string for the SQL database.</summary>
+        public static string sqlConnection { get; set; } = string.Empty;
+        /// </summary>Holds the connection string for the MongoDB database.</summary>
+        public static string mongoConnection { get; set; } = string.Empty;
+        /// <summary>Holds the connection string for the Neo4j database</summary>
+        public static string neo4jConnection { get; set; } = string.Empty;
+
         /// <summary>Registers data access services.</summary>
         /// <param name="services">The service collection to register data access in.</param>
         /// <param name="configuration">The application configuration that contains the connection strings.</param>
@@ -23,18 +30,13 @@ namespace TravelApp.DataAccess.DependencyInjection
         }
         private static void RegisterDatabaseSelection(IServiceCollection services, IConfiguration configuration)
         {
-            // Get ConnectionString from configuration
-            string sqlConnection = configuration["ConnectionStrings:SqlTravelDb"] ?? throw new InvalidOperationException("ConnectionStrings:SqlTravelDb is required.");
-
-            if (string.IsNullOrWhiteSpace(sqlConnection))
-            {
-                throw new InvalidOperationException("ConnectionStrings:SqlTravelDb cannot be empty.");
-            }
+            sqlConnection = GetSqlConnectionString(configuration);
+            mongoConnection = GetMongoConnectionString(configuration);
 
             services.AddSingleton(new DatabaseConnectionStrings
             {
                 Sql = sqlConnection,
-                Mongo = configuration["ConnectionStrings:MongoTravelDb"],
+                Mongo = mongoConnection,
                 Neo4j = configuration["ConnectionStrings:Neo4jTravelDb"]
             });
         }
@@ -42,6 +44,28 @@ namespace TravelApp.DataAccess.DependencyInjection
         private static void RegisterUnitOfWorkFactory(IServiceCollection services)
         {
             services.AddScoped<IUnitOfWorkFactory, UnitOfWorkFactory>();
+        }
+
+        private static string GetSqlConnectionString(IConfiguration configuration)
+        {
+            string connection = configuration["ConnectionStrings:SqlTravelDb"] ?? throw new InvalidOperationException("ConnectionStrings:SqlTravelDb is required.");
+
+            if (string.IsNullOrWhiteSpace(connection))
+            {
+                throw new InvalidOperationException("ConnectionStrings:SqlTravelDb cannot be empty.");
+            }
+            return connection;
+        }
+
+        private static string GetMongoConnectionString(IConfiguration configuration)
+        {
+            string connection = configuration["ConnectionStrings:MongoTravelDb"] ?? throw new InvalidOperationException("ConnectionStrings:MongoTravelDb is required.");
+            
+            if (string.IsNullOrWhiteSpace(connection))
+            {
+                throw new InvalidOperationException("ConnectionStrings:MongoTravelDb cannot be empty.");
+            }
+            return connection;
         }
     }
 }

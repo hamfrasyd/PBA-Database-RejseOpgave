@@ -65,13 +65,6 @@ namespace TravelApp.API.DatabaseSelection
                     return;
             }
 
-            if (selectedDatabaseProvider.Provider != DatabaseProviderTypes.Sql)
-            {
-                context.Response.StatusCode = StatusCodes.Status501NotImplemented;
-                await context.Response.WriteAsJsonAsync(new { Error = $"Provider '{selectedDatabaseProvider.Provider}' is not implemented. SQL is currently available." });
-                return;
-            }
-
             await _next(context);
         }
     }

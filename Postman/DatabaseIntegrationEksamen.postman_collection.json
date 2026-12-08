@@ -1,0 +1,407 @@
+{
+  "info": {
+    "_postman_id": "0b1d93f7-3b65-4480-b4bb-6277ef54e2e3",
+    "name": "DatabaseIntegrationEksamen",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "41643416",
+    "_collection_link": "https://go.postman.co/collection/41643416-0b1d93f7-3b65-4480-b4bb-6277ef54e2e3?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Test",
+      "item": [
+        {
+          "name": "Activities",
+          "item": [
+            {
+              "name": "CreateActivity",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Activity was created\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "if (pm.response.code === 201) {",
+                      "    const activity = pm.response.json();",
+                      "",
+                      "    pm.collectionVariables.set(\"activityId\", activity.id);",
+                      "    pm.collectionVariables.set(\"cityId\", activity.cityId);",
+                      "    pm.collectionVariables.set(\"activityName\", activity.name);",
+                      "    pm.collectionVariables.set(\"activityDescription\", activity.description);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Database-Provider",
+                    "value": "{{databaseProvider}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"cityId\": 15,\r\n  \"name\": \"TestActivito \",\r\n  \"description\": \"Dett er en lorte test\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/activities",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "activities"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GetActivitiesByCity",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"All activities belong to the correct city\", function () {",
+                      "    const data = pm.response.json();",
+                      "    const cityId = Number(pm.collectionVariables.get(\"cityId\"));",
+                      "",
+                      "    pm.expect(data.items).to.be.an(\"array\");",
+                      "",
+                      "    data.items.forEach(activity => {",
+                      "        pm.expect(activity.cityId).to.eql(cityId);",
+                      "    });",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "",
+                    "value": ""
+                  },
+                  {
+                    "key": "X-Database-Provider",
+                    "value": "{{databaseProvider}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/activities/cities/{{cityId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "activities",
+                    "cities",
+                    "{{cityId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GetActivity",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Correct activity was returned\", function () {",
+                      "    const activity = pm.response.json();",
+                      "",
+                      "    pm.expect(activity.id).to.eql(",
+                      "        Number(pm.collectionVariables.get(\"activityId\"))",
+                      "    );",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Database-Provider",
+                    "value": "{{databaseProvider}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/activities/{{activityId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "activities",
+                    "{{activityId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "UpdateActivity",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Activity was updated\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "if (pm.response.code === 200) {",
+                      "    const activity = pm.response.json();",
+                      "",
+                      "    pm.collectionVariables.set(\"cityId\", activity.cityId);",
+                      "    pm.collectionVariables.set(\"activityName\", activity.name);",
+                      "    pm.collectionVariables.set(\"activityDescription\", activity.description);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "X-Database-Provider",
+                    "value": "{{databaseProvider}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"cityId\": {{cityId}},\r\n    \"name\": \"Denne er blevet updateret hehe\",\r\n    \"description\": \"{{activityDescription}}\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/activities/{{activityId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "activities",
+                    "{{activityId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "DeleteActivity",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Activity was deleted\", function () {",
+                      "    pm.response.to.have.status(204);",
+                      "});",
+                      "",
+                      "if (pm.response.code === 204) {",
+                      "    pm.collectionVariables.set(\"deletedActivityId\",",
+                      "        pm.collectionVariables.get(\"activityId\")",
+                      "    );",
+                      "",
+                      "    pm.collectionVariables.unset(\"activityId\");",
+                      "    pm.collectionVariables.unset(\"activityName\");",
+                      "    pm.collectionVariables.unset(\"activityDescription\");",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "X-Database-Provider",
+                    "value": "{{databaseProvider}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/activities/{{activityId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "activities",
+                    "{{activityId}}"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "const baseUrl = pm.collectionVariables.get(\"baseUrl\");\r",
+          "const username = pm.collectionVariables.get(\"username\");\r",
+          "const password = pm.collectionVariables.get(\"password\");\r",
+          "\r",
+          "let token = pm.collectionVariables.get(\"accessToken\");\r",
+          "const expiresAt = pm.collectionVariables.get(\"expiresAtUtc\");\r",
+          "\r",
+          "const databaseProvider =\r",
+          "    pm.collectionVariables.get(\"databaseProvider\") || \"Sql\";\r",
+          "\r",
+          "const requestUrl = pm.variables.replaceIn(\r",
+          "    pm.request.url.toString()\r",
+          ");\r",
+          "\r",
+          "const isLoginRequest = requestUrl.split(\"?\")[0]\r",
+          "    === `${baseUrl}/api/auth/login`;\r",
+          "\r",
+          "// Do not automatically log in for the login request itself.\r",
+          "if (!isLoginRequest) {\r",
+          "    try {\r",
+          "        // Login if the token is missing or about to expire.\r",
+          "        if (!token || !expiresAt ||\r",
+          "            Date.parse(expiresAt) <= Date.now() + 60000) {\r",
+          "\r",
+          "            const response = await pm.sendRequest({\r",
+          "                url: `${baseUrl}/api/auth/login`,\r",
+          "                method: \"POST\",\r",
+          "                header: {\r",
+          "                    \"Content-Type\": \"application/json\"\r",
+          "                },\r",
+          "                body: {\r",
+          "                    mode: \"raw\",\r",
+          "                    raw: JSON.stringify({\r",
+          "                        userName: username,\r",
+          "                        password: password\r",
+          "                    })\r",
+          "                }\r",
+          "            });\r",
+          "\r",
+          "            if (response.code !== 200) {\r",
+          "                throw new Error(`Login failed: ${response.code}`\r",
+          "                );\r",
+          "            }\r",
+          "\r",
+          "            const data = response.json();\r",
+          "\r",
+          "            if (!data.accessToken) {\r",
+          "                throw new Error(\"Access token is missing.\");\r",
+          "            }\r",
+          "\r",
+          "            token = data.accessToken;\r",
+          "\r",
+          "            pm.collectionVariables.set(\r",
+          "                \"accessToken\", token\r",
+          "            );\r",
+          "\r",
+          "            pm.collectionVariables.set(\r",
+          "                \"expiresAtUtc\", data.expiresAtUtc\r",
+          "            );\r",
+          "\r",
+          "            console.log(\"Login successful.\");\r",
+          "        }\r",
+          "\r",
+          "        // Only send credentials to our configured API.\r",
+          "        if (!requestUrl.startsWith(`${baseUrl}/`)) {\r",
+          "            throw new Error(\"Unexpected API URL.\");\r",
+          "        }\r",
+          "\r",
+          "        // Add JWT token to the request.\r",
+          "        pm.request.headers.upsert({\r",
+          "            key: \"Authorization\",\r",
+          "            value: `Bearer ${token}`\r",
+          "        });\r",
+          "\r",
+          "        // Select the database provider.\r",
+          "        pm.request.headers.upsert({\r",
+          "            key: \"X-Database-Provider\",\r",
+          "            value: databaseProvider\r",
+          "        });\r",
+          "\r",
+          "    } catch (error) {\r",
+          "        console.error(error.message);\r",
+          "\r",
+          "        pm.collectionVariables.unset(\"accessToken\");\r",
+          "        pm.collectionVariables.unset(\"expiresAtUtc\");\r",
+          "\r",
+          "        pm.execution.skipRequest();\r",
+          "    }\r",
+          "}"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    },
+    {
+      "key": "username",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "databaseProvider",
+      "value": ""
+    },
+    {
+      "key": "cityId",
+      "value": ""
+    },
+    {
+      "key": "deletedActivityId",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "expiresAtUtc",
+      "value": ""
+    }
+  ]
+}

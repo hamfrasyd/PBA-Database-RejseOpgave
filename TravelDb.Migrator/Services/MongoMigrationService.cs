@@ -10,6 +10,18 @@ public class MongoMigrationService
     private readonly IMongoDatabase _database;
     private const int BatchSize = 500;
 
+    // Collections der kræver ID-tællere, da MongoDB ikke automatisk
+    // genererer sekventielle heltals-ID'er som SQL Server.
+    private static readonly HashSet<string> _collectionsWithCounters = new()
+    {
+        "activities",
+        "trips",
+        "groups",
+        "users",
+        // countries og continents ids skal initialiseres ud fra de indlejrede dokumenter i cities
+        "cities"
+    };
+
     /// <summary>Connects to the TravelDb database.</summary>
     /// <param name="connectionString">The MongoDB connection string.</param>
     /// <param name="databaseName">The MongoDB database name.</param>
@@ -40,6 +52,12 @@ public class MongoMigrationService
 
             // Kontrollerer at alle forventede dokumenter findes.
             await ValidateMigrationAsync(collection, documents, collectionName);
+
+            // Initialiserer ID-tælleren efter en vellykket migrering.
+            if (_collectionsWithCounters.Contains(collectionName))
+            {
+                await InitializeCounterAsync(collectionName, documents);
+            }
         }
     }
 
@@ -61,6 +79,35 @@ public class MongoMigrationService
         {
             throw new InvalidOperationException($"Dublerede ID'er i {collectionName}.");
         }
+    }
+
+    /// <summary>Initializes the ID counter based on the highest migrated ID.</summary>
+    /// <param name="collectionName">The collection the counter belongs to.</param>
+    /// <param name="documents">The migrated documents.</param>
+    /// <returns>A task that finishes when the counter is initialized.</returns>
+    // Initialiserer ID-tælleren, så nye dokumenter ikke får
+    // et ID, der allerede er anvendt under migreringen
+    private async Task InitializeCounterAsync(
+        string collectionName,
+        List<BsonDocument> documents)
+    {
+        // Finder det højeste migrerede ID.
+        int maxId = documents
+            .Select(document => int.Parse(document["_id"].AsString))
+            .DefaultIfEmpty(0)
+            .Max();
+
+        var counters = _database.GetCollection<BsonDocument>("counters");
+
+        var filter = Builders<BsonDocument>.Filter.Eq("_id", collectionName);
+
+        // Sikrer, at tælleren ikke overskrives med en lavere værdi.
+        var update = Builders<BsonDocument>.Update.Max("value", maxId);
+
+        await counters.UpdateOneAsync(
+            filter,
+            update,
+            new UpdateOptions { IsUpsert = true });
     }
 
     /// <summary>Saves the documents in groups of 500.</summary>

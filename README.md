@@ -1,74 +1,280 @@
-# TravelDb - PBA Database Assignment 1
+# TravelApp – PBA Database Exam Project
 
-This repository contains the database schema, procedures, functions, triggers, views, scheduled jobs and sample data, plus a small .NET console app to set everything up.
+TravelApp is a travel application built with ASP.NET Core and three database technologies:
 
-## Run the project
+- SQL Server for relational data.
+- MongoDB for document data.
+- Neo4j for graph data.
 
-**Requirements:** .NET 10 SDK, Docker Desktop (or Docker Engine with Compose), and an available local port `14331`.
+The repository contains the API, business logic, database repositories, SQL scripts and database setup tools.
 
-From the repository root, run:
+A local AI feature generates and stores a personal activity recommendation based on a requested city, the user's age and activity history from completed trips.
 
-```bash
+## Requirements
+
+- .NET 10 SDK.
+- Docker Desktop or Docker Engine with Docker Compose.
+- Available ports for the local databases.
+- Ollama with `qwen3:4b-instruct` if AI generation is enabled.
+
+Ollama is optional when working with other features or retrieving existing recommendations.
+
+## Project structure
+
+| Project or folder | Purpose |
+| --- | --- |
+| `TravelApp.API` | HTTP endpoints, authentication, Swagger and exception handling. |
+| `TravelApp.BusinessLogic` | Domain models, DTOs, handlers and interfaces. |
+| `TravelApp.DataAccess` | SQL, MongoDB and Neo4j repositories, Unit of Work and Ollama client. |
+| `TravelApp.Configuration` | Shared database configuration loading. |
+| `TravelDb.Setup` | Database setup and initialization. |
+| `TravelDb.Migrator` | Separate database migration executable. |
+| `TravelDb.Scripts` | SQL schema, constraints, database logic, permissions and seed data. |
+| `docs` | Additional database documentation and SQL files. |
+| `Diagrams` | Project diagrams. |
+| `postman` / `.postman` | Postman-related files. |
+
+## Configuration
+
+The API uses ASP.NET Core configuration, including:
+
+- `TravelApp.API/appsettings.json`
+- `TravelApp.API/appsettings.Development.json` in Development
+- .NET user secrets in Development
+- Environment variables
+
+Database setup loads the shared base `appsettings.json`, Development user secrets and environment variables through `TravelApp.Configuration`.
+
+The API and setup project use the same user secrets ID.
+
+Configure local values before running setup. To open the secrets file:
+
+```powershell
+dotnet user-secrets edit --project TravelApp.API
+```
+
+The database setup requires these settings:
+
+| Configuration key | Purpose |
+| --- | --- |
+| `ConnectionStrings:SqlTravelDb` | SQL connection used by the application. |
+| `ConnectionStrings:SqlTravelDbSetup` | SQL connection with setup and migration permissions. |
+| `ConnectionStrings:SqlTravelDbMaster` | SQL master connection used during database creation. |
+| `ConnectionStrings:MongoTravelDb` | MongoDB connection. |
+| `ConnectionStrings:Neo4jTravelDb` | Neo4j connection URI. |
+| `DatabaseNames:SqlTravelDb` | SQL database name. |
+| `DatabaseNames:MongoTravelDb` | MongoDB database name. |
+| `DatabaseNames:Neo4jTravelDb` | Neo4j database name. |
+| `Neo4jLogin:Username` | Neo4j username. |
+| `Neo4jLogin:Password` | Neo4j password. |
+
+Use values matching `compose.yaml` for local development. The application SQL connection and the setup SQL connection have different responsibilities and may use different credentials.
+
+Environment variables use double underscores instead of colons, for example:
+
+```text
+ConnectionStrings__SqlTravelDb
+AiRecommendations__Enabled
+```
+
+Do not commit user secrets or production credentials.
+
+## Local database setup
+
+Start Docker, then run this command from the repository root:
+
+```powershell
 dotnet run --project TravelDb.Setup/TravelDb.Setup.csproj
 ```
 
-The console app will:
+In Development, setup:
 
-1. Start SQL Server 2022 using `compose.yaml` (`docker compose up -d`).
-2. Wait until SQL Server accepts connections.
-3. Create the `TravelDb` database if it does not exist.
-4. Run any pending SQL scripts through **DbUp**, including the initial seed and test data.
+1. Starts the database services in `compose.yaml`.
+2. Waits for SQL Server.
+3. Creates the SQL database if it does not exist.
+4. Applies pending SQL scripts through DbUp.
+5. Creates a SQL `.bak` backup inside the SQL container.
+6. Initializes MongoDB and Neo4j.
 
-The default development server is `localhost,14331`. Docker stores the database in the named `travel-mssql-data` volume, so running the app again **does not reset the data**.
+Local connection addresses:
 
-> The Docker configuration is intended for local development. Do not reuse its hardcoded development credentials for a deployed database.
+| Service | Address |
+| --- | --- |
+| SQL Server | `localhost,14331` |
+| MongoDB | `localhost:27018` |
+| Neo4j Browser | `http://localhost:7474` |
+| Neo4j Bolt | `bolt://localhost:7687` |
 
-## Where is the SQL?
+The Compose configuration uses named volumes to preserve database data. Running setup again does not reset existing data.
 
-All individual scripts live in `TravelDb.Scripts/`:
+Local SQL backups are stored inside the SQL container under:
 
 ```text
-TravelDb.Scripts/
-├── 01_Setup/             Tables and user-defined types
-├── 02_Constrains/        Nullability, keys and other constraints
-├── 03_StoredProcedures/  Database operations
-├── 04_StoredFunctions/   Reusable database functions
-├── 05_Triggers/          Automatic reactions to data changes
-├── 06_Views/             Readable queries for common use cases
-├── 07_Indexes/           Query performance indexes
-├── 08_InsertData/        Reference data and sample/test data
-├── 09_DatabaseUsersAndRoles/ Database users and role membership
-├── 10_DatabasePermissions/   Grants for those roles
-└── 11_Events/            SQL Server Agent jobs, local Docker only
+/var/opt/mssql/backup
 ```
 
-Read the folders **in numerical order**: create the structure first, apply its rules, add the database logic, and insert data last. Scripts in `08_InsertData/` are for data, not for defining tables, constraints or other schema objects.
+## Run the API
 
-### Alternative: one SQL file
+From the repository root:
 
-[`docs/One-Full-DB-Schema.sql`](docs/One-Full-DB-Schema.sql) contains the combined, executable database setup, including seed data.
+```powershell
+dotnet run --project TravelApp.API/TravelApp.API.csproj --launch-profile https
+```
 
-To use it instead of the console app, connect to SQL Server in **SQL Server Management Studio** or another SQL editor that supports `GO`, open the file and execute it. The script creates `TravelDb` if needed and then sets it up. SQL Server Agent support and suitable permissions are required for its scheduled job.
+The HTTPS profile uses the Development environment.
 
-**Choose one setup method for a fresh database.** The combined SQL file does **not** populate DbUp's `SchemaVersions` history. Running DbUp afterward against that same database would make DbUp try to create objects that already exist. The combined file is also not intended as a repeatable reset script.
+- API: `https://localhost:7274`
+- Swagger: `https://localhost:7274/swagger/index.html`
 
-## Using a different database or SQL Server
+If the local HTTPS certificate is not trusted:
 
-The **current** `Program.cs` builds its connection strings directly in code.
+```powershell
+dotnet dev-certs https --trust
+```
 
-For a **different database name on the same local SQL Server**:
+## Authentication
 
-1. Change `const string databaseName = "TravelDb";` in `TravelDb.Setup/Program.cs`. Both the database creation and migration connection string use this variable.
-2. Change `@database_name = N'TravelDb'` in `TravelDb.Scripts/11_Events/001_ExpireInvitationsJob.sql` to the new name. If multiple databases share one SQL Server instance, also give the Agent job and schedule unique names; those names belong to the server, not to an individual database.
-3. Run the console app again. DbUp will use the `SchemaVersions` table **in the new database**.
+Log in using an existing account:
 
-For a **different SQL Server** (for example, a remote instance), also update `masterConnectionString` and `travelDbConnectionString` in `Program.cs` with the correct server, credentials and encryption settings. The current app **always starts local Docker**, so remove or make the `DockerService.StartAsync()` call optional when targeting an existing external server. The login must have the permissions needed for database creation and migrations; the Agent job additionally requires SQL Server Agent and appropriate permissions.
+```http
+POST https://localhost:7274/api/auth/login
+Content-Type: application/json
+```
 
-If you use `docs/One-Full-DB-Schema.sql` manually instead, update its hardcoded `TravelDb` references (`CREATE DATABASE` / `USE` / database-existence check and Agent job database), plus the Agent job/schedule names if needed.
+```json
+{
+  "userName": "<your username>",
+  "password": "<your password>"
+}
+```
 
-## How DbUp and `SchemaVersions` work
+Use the returned `accessToken` for protected endpoints:
 
-`TravelDb.Setup/MigrationService.cs` configures DbUp to load **all `.sql` files** from `TravelDb.Scripts/` as embedded resources, execute pending scripts in script-name order, and record successful executions in **`dbo.SchemaVersions`** in the target database.
+```http
+Authorization: Bearer <accessToken>
+```
+
+In Postman, choose **Authorization → Bearer Token** and paste only the token into the Token field.
+
+In Development, a JWT signing key is generated at startup if none is configured. Tokens issued with that generated key become invalid when the API restarts; log in again.
+
+## Local AI activity recommendations
+
+The AI feature currently supports SQL only.
+
+It generates one recommendation from activities already stored for the requested city. Its input contains:
+
+- The user's age, calculated from the stored birthday.
+- Candidate activities for the requested city.
+- Activity history aggregated from completed trips in which the user participated.
+
+The history includes the number of completed trips associated with each activity. It does not prove that the user personally performed or liked an activity.
+
+The model selects a candidate and produces a short Danish explanation. The application validates the result and stores it in `dbo.ActivityRecommendation`.
+
+Stored data includes the user, city, activity, explanation, age at generation, creation time, model name and prompt version.
+
+### Start Ollama
+
+Install Ollama, then download the model:
+
+```powershell
+ollama pull qwen3:4b-instruct
+```
+
+Ensure Ollama is running at:
+
+```text
+http://localhost:11434
+```
+
+If it is not already running:
+
+```powershell
+ollama serve
+```
+
+### Enable generation locally
+
+The base configuration in `TravelApp.API/appsettings.json` disables generation:
+
+```json
+"AiRecommendations": {
+  "Enabled": false,
+  "Model": "qwen3:4b-instruct"
+}
+```
+
+The Development configuration enables it:
+
+```json
+"AiRecommendations": {
+  "Enabled": true
+}
+```
+
+Generation requires both the Development environment and `AiRecommendations:Enabled` set to `true`.
+
+### Generate and save a recommendation
+
+Send an authenticated request with an empty body:
+
+```http
+POST https://localhost:7274/api/cities/1/activity-recommendations
+Authorization: Bearer <accessToken>
+```
+
+Replace `1` with an existing city ID containing activities.
+
+A successful request returns **201 Created** with the saved recommendation.
+
+The user is identified through the token. No user ID or age is supplied in the request.
+
+### Get the latest saved recommendation
+
+```http
+GET https://localhost:7274/api/cities/1/activity-recommendations/latest
+Authorization: Bearer <accessToken>
+```
+
+Returns **200 OK** with the current user's latest saved recommendation for that city.
+
+This endpoint reads from SQL without calling Ollama. It works when Ollama is stopped or AI generation is disabled.
+
+### Error responses
+
+| Status | Example |
+| --- | --- |
+| `400 Bad Request` | The city ID is zero or negative, or the city has no candidate activities. |
+| `401 Unauthorized` | The request has no valid access token. |
+| `404 Not Found` | The requested city does not exist during generation, or no saved recommendation exists during retrieval. |
+| `503 Service Unavailable` | Generation is disabled, Ollama is unavailable or the AI request times out. |
+
+## SQL scripts
+
+SQL scripts are organized under `TravelDb.Scripts`:
+
+| Folder | Contents |
+| --- | --- |
+| `01_Setup` | Tables and user-defined types. |
+| `02_Constrains` | Nullability, keys and other constraints. |
+| `03_StoredProcedures` | Database operations. |
+| `04_StoredFunctions` | Reusable database functions. |
+| `05_Triggers` | Automatic reactions to data changes. |
+| `06_Views` | Views for common queries. |
+| `07_Indexes` | Database indexes. |
+| `08_InsertData` | Reference data and sample data. |
+| `09_DatabaseUsersAndRoles` | Database users and roles. |
+| `10_DatabasePermissions` | Database permissions. |
+| `11_Events` | Scheduled jobs. |
+
+The AI recommendation table follows the existing structure: table creation, constraints, indexes and permissions are placed in their corresponding folders.
+
+Use `TravelDb.Setup` for the current database setup. The combined file in `docs/One-Full-DB-Schema.sql` does not currently include the AI recommendation table.
+
+### DbUp and existing databases
+
+DbUp records successfully executed SQL scripts in `dbo.SchemaVersions`.
 
 ```sql
 SELECT ScriptName, Applied
@@ -76,23 +282,47 @@ FROM dbo.SchemaVersions
 ORDER BY Applied, ScriptName;
 ```
 
-The key rule is that **DbUp tracks executed script names, not changes to their contents**:
+DbUp tracks script names, not changes to their contents:
 
-| What you do | What happens on the next run |
+| Change | Result |
 | --- | --- |
-| **Add** a new `.sql` file | DbUp runs it once, then records its name in `SchemaVersions`. |
-| **Edit** an already executed file | DbUp does **not** rerun it. A fresh database will use the edited version, but existing databases will not. |
-| **Rename or move** a file | Its embedded script name changes, so DbUp can treat it as a **new script** and run it again. |
-| **Delete** a file | DbUp does **not** undo what it previously created or inserted. The old journal entry remains, and fresh setups may break if the deleted file was needed. |
+| Add a new embedded SQL script | DbUp runs it on the next setup execution. |
+| Edit an already executed script | DbUp does not rerun it. |
+| Rename or move a script | DbUp may treat it as a new script. |
+| Delete a script | Existing database changes are not undone. |
 
-### Working with migrations safely
+Some SQL files are explicitly excluded from the setup project's embedded resources. Check `TravelDb.Setup.csproj` when verifying which scripts are included.
 
-- **Keep already-applied scripts unchanged.** For a change to an existing table, view, procedure or seed rule, add a **new migration** instead of editing the executed one. For example, `TravelDb.Scripts/10_Migrations/001_UpdateTripOverview.sql` could contain a new `CREATE OR ALTER VIEW` statement.
-- **Give new scripts unique, descriptive names** and check their execution order and dependencies. A new `.sql` file under `TravelDb.Scripts/` is included automatically by the `.csproj` embedded-resource pattern when the app is rebuilt.
-- **Do not delete or rename historical migration files** just to tidy up the folder. Removing a database object requires an explicit new migration (for example, a `DROP` statement); deleting its old script does not remove the object.
-- **Do not manually edit or clear `SchemaVersions`** as a normal migration workflow. Doing so can make DbUp replay operations that were already applied.
-- **Treat seed scripts the same way:** DbUp runs them only once per database. If existing reference data needs correcting, create a separate data migration; if you want more test data, create a deliberate new seed script.
+Changes to the initial setup scripts apply to fresh databases. Existing databases require an explicit upgrade script for changes in scripts already recorded by DbUp.
 
-If a migration fails, the console app reports the error and stops. Earlier successfully applied scripts are not automatically rolled back as a group, so fix the cause and run the app again after checking the database state.
+Do not clear `SchemaVersions` to force a normal upgrade.
 
-**In short:** the numbered folders describe the initial database setup; new migration files describe later changes. `SchemaVersions` tells DbUp which of those changes have already been applied to each database.
+## Development and Production
+
+| Area | Development | Production |
+| --- | --- | --- |
+| Databases | Local Docker services | Azure SQL, MongoDB Atlas and Neo4j Aura |
+| Setup | Starts Docker and creates a local SQL backup | Uses cloud databases without local Docker or `.bak` backup |
+| AI generation | Available when enabled and Ollama is running | Disabled by the application |
+| Saved recommendations | Retrieved from SQL | Can be retrieved from SQL if present |
+
+Production requires the database configuration and JWT settings to be provided through the deployment configuration.
+
+## Manual verification of the AI feature
+
+The following scenarios have been manually checked using Postman:
+
+| Scenario | Observed result |
+| --- | --- |
+| Generate and save a recommendation | The recommendation is saved and returned. |
+| Retrieve the saved recommendation | `200 OK` with the saved ID and content. |
+| Retrieve while Ollama is stopped | `200 OK`. |
+| Call without a token | `401 Unauthorized`. |
+| Retrieve when no recommendation exists for the current user and city | `404 Not Found`. |
+| Generate for an unknown city | `404 Not Found`. |
+| Generate with city ID `0` | `400 Bad Request`. |
+| Generate while Ollama is unavailable | `503 Service Unavailable`. |
+| Generate while AI is disabled | `503 Service Unavailable`. |
+| Retrieve a saved recommendation while AI is disabled | `200 OK`. |
+
+These checks cover the tested scenarios. Timeout handling is implemented but has not yet been verified with a deliberate timeout test.

@@ -90,8 +90,21 @@ namespace TravelApp.BusinessLogic.Handlers.Activities.GenerateActivityRecommenda
             }
 
             // No database context or transaction is held during generation.
-            var generated = await _aiClient.GenerateAsync(input, cancellationToken);
+            GeneratedActivityRecommendationDTO generated;
 
+            try
+            {
+                generated = await _aiClient.GenerateAsync(input, cancellationToken);
+            }
+            catch (HttpRequestException exception)
+            {
+                throw new TravelAppAiUnavailableException("AI-tjenesten er utilgængelig. Kontrollér, at Ollama kører, og prøv igen.", exception);
+            }
+            catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Handle a timeout without intercepting cancellation by the caller.
+                throw new TravelAppAiUnavailableException("AI-tjenesten svarede ikke inden for tidsgrænsen. Prøv igen.", exception);
+            }
             var selectedActivity = input.Candidates.FirstOrDefault(activity => activity.Id == generated.ActivityId);
 
             if (selectedActivity is null)
@@ -113,11 +126,7 @@ namespace TravelApp.BusinessLogic.Handlers.Activities.GenerateActivityRecommenda
             // Save only after the AI response has been validated.
             await using (var unitOfWork = _unitOfWorkFactory.Create())
             {
-                await unitOfWork.ActivityRecommendations.AddAsync(
-                    recommendation,
-                    userId,
-                    cityId,
-                    generated.ActivityId);
+                await unitOfWork.ActivityRecommendations.AddAsync(recommendation, userId, cityId, generated.ActivityId);
 
                 await unitOfWork.CommitAsync();
             }

@@ -92,6 +92,15 @@ namespace TravelApp.API.ExceptionFilters
                     errorMessage = "An error occurred while saving database changes.";
                     break;
 
+                case TravelAppAiUnavailableException aiException:
+                    _logger.LogWarning(
+                        aiException,
+                        "AI service failed to complete recommendation generation.");
+
+                    statusCode = StatusCodes.Status503ServiceUnavailable;
+                    errorMessage = aiException.Message;
+                    break;
+
                 // Unexpected exceptions
                 default:
                     _logger.LogError(exception, "Unexpected error while processing a TravelApp request.");

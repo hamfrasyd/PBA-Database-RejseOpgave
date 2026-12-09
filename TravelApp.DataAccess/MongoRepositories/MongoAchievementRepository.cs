@@ -13,6 +13,7 @@ namespace TravelApp.DataAccess.MongoRepositories
         private readonly IMongoCollection<BsonDocument> _users;
         private readonly IClientSessionHandle _session;
 
+        /// <summary>Initializes a new instance of the MongoAchievementRepository class. </summary>
         public MongoAchievementRepository(IMongoDatabase database, IClientSessionHandle session)
         {
             _achievements = database.GetCollection<Achievement>("achievements");

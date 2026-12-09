@@ -51,7 +51,6 @@ using TravelApp.BusinessLogic.Handlers.Users.DeleteUser;
 using TravelApp.BusinessLogic.Handlers.Users.GetAllUserProfiles;
 using TravelApp.BusinessLogic.Handlers.Users.GetUserProfile;
 using TravelApp.BusinessLogic.Handlers.Users.UpdateUser;
-
 using TravelApp.BusinessLogic.Handlers.Friendships.AddFriend;
 using TravelApp.BusinessLogic.Handlers.Friendships.GetFriendship;
 using TravelApp.BusinessLogic.Handlers.Friendships.GetFriends;
@@ -63,6 +62,7 @@ using TravelApp.BusinessLogic.Handlers.Invitations.AcceptInvitation;
 using TravelApp.BusinessLogic.Handlers.Invitations.RejectInvitation;
 using TravelApp.BusinessLogic.Handlers.Invitations.DeleteInvitation;
 using TravelApp.BusinessLogic.Handlers.Invitations.SendGroupInvitations;
+using TravelApp.BusinessLogic.Handlers.Activities.GenerateActivityRecommendation;
 
 namespace TravelApp.BusinessLogic.DependencyInjection
 {
@@ -114,6 +114,7 @@ namespace TravelApp.BusinessLogic.DependencyInjection
             services.AddScoped<GetActivityHandler>();
             services.AddScoped<GetAllActivitiesByCityHandler>();
             services.AddScoped<UpdateActivityHandler>();
+            services.AddScoped<GenerateActivityRecommendationHandler>();
         }
 
         private static void RegisterLocations(IServiceCollection services)

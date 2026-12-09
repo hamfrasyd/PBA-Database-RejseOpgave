@@ -16,10 +16,13 @@ namespace TravelApp.BusinessLogic.Handlers.Activities.GetAllActivitiesByCity
             _unitOfWorkFactory = unitOfWorkFactory;
         }
 
-        /// <summary>Retrieves city activities.</summary>
-        /// <param name="cityId">The city identifier.</param>
-        /// <param name="pageNumber"="1">The page number for pagination, starting from 1.</param>
-        /// <returns>The activities in the city.</returns>
+        /// <summary>
+        /// Retrieves activities for a city as a paginated result.
+        /// </summary>
+        /// <param name="cityId">The identifier of the city.</param>
+        /// <param name="pageNumber">The one-based page number.</param>
+        /// <returns>A paginated result containing activities for the specified city.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when pageNumber is less than 1.</exception>
         public async Task<PagedResultDTO<GetAllActivitiesByCityResponse>> GetActivitiesByCityIdAsync(int cityId, int pageNumber = 1)
         {
             if (pageNumber < 1)

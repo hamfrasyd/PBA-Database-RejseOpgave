@@ -11,6 +11,7 @@ using TravelApp.DataAccess.MongoRepositories;
 
 namespace TravelApp.DataAccess.UnitOfWork
 {
+    /// <summary>Coordinates MongoDB repositories and transaction management for a unit of work.</summary>
     public class MongoUnitOfWork : IUnitOfWork
     {
         private readonly IMongoDatabase _database;
@@ -29,7 +30,9 @@ namespace TravelApp.DataAccess.UnitOfWork
         public IReviewRepository Reviews { get; }
         public IFriendshipRepository Friendships { get; }
         public IInvitationRepository Invitations { get; }
-
+        /// <inheritdoc/>
+        public IActivityRecommendationRepository ActivityRecommendations => throw new NotSupportedException("Activity recommendations are currently supported only for SQL."); 
+        
         static MongoUnitOfWork()
         {
             RegisterMongoConventions();

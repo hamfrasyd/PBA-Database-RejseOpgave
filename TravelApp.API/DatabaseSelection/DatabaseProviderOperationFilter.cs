@@ -5,11 +5,10 @@ using TravelApp.API.DatabaseSelection;
 
 namespace TravelApp.API.DatabaseSelection
 {
-    /// <summary>
-    /// Adds database provider selection to Swagger operations.
-    /// </summary>
+    /// <summary>Adds database provider selection to Swagger operations.</summary>
     public class DatabaseProviderOperationFilter : IOperationFilter
     {
+        /// <summary>Adds a database provider header parameter to an OpenAPI operation.</summary>
         public void Apply(
             OpenApiOperation operation,
             OperationFilterContext context)

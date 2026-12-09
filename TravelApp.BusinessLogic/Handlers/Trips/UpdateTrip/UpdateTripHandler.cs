@@ -21,11 +21,14 @@ namespace TravelApp.BusinessLogic.Handlers.Trips.UpdateTrip
             _currentUser = currentUser;
         }
 
-        /// <summary>Updates a trip from the request.</summary>
-        /// <param name="request">The updated trip details.</param>
-        /// <exception cref="TravelAppValidationException">Thrown when no field is provided, the start date is after the end date, or the notes are empty.</exception>
-        /// <exception cref="TravelAppNotFoundException">Thrown when the trip does not exist.</exception>
-        /// <exception cref="TravelAppForbiddenException">Thrown when the current user cannot update the trip.</exception>
+        /// <summary>
+        /// Updates the specified trip with the provided changes.
+        /// </summary>
+        /// <param name="tripId">The identifier of the trip to update.</param>
+        /// <param name="request">The changes to apply to the trip.</param>
+        /// <returns>A task that represents the asynchronous update operation.</returns>
+        /// <exception cref="TravelAppValidationException">At least one field must be provided, the start date must not be after the end date, and any provided notes
+        /// must not be empty or whitespace.</exception>
         public async Task UpdateTripAsync(int tripId, UpdateTripRequest request)
         {
             if (request.StartDate is null

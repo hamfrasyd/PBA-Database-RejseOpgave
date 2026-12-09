@@ -21,9 +21,6 @@ namespace TravelApp.API.Controllers
         #region POST - Send Invitation
 
         /// <summary>Sends an invitation to a user for a trip.</summary>
-        /// <param name="tripId">The trip identifier.</param>
-        /// <param name="userId">The receiver's identifier.</param>
-        /// <param name="sendInvitationHandler">The invitation handler.</param>
         /// <returns>The created invitation.</returns>
         // POST api/trips/{tripId}/invitations/users/{userId}
         [HttpPost("/api/trips/{tripId:int}/invitations/users/{userId:int}")]

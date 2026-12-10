@@ -1,4 +1,4 @@
-# TravelApp – PBA Database Exam Project
+# TravelApp - PBA Database Exam Project
 
 TravelApp is a travel application built with ASP.NET Core and three database technologies:
 
@@ -12,6 +12,7 @@ A local AI feature generates and stores a personal activity recommendation based
 
 ## Requirements
 
+- Git.
 - .NET 10 SDK.
 - Docker Desktop or Docker Engine with Docker Compose.
 - Available ports for the local databases.
@@ -34,41 +35,71 @@ Ollama is optional when working with other features or retrieving existing recom
 | `Diagrams` | Project diagrams. |
 | `postman` / `.postman` | Postman-related files. |
 
-## Configuration
+## Local setup
 
-The API uses ASP.NET Core configuration, including:
+To make the local setup reproducible, we have developed a C# console application called `TravelDb.Setup`.
 
-- `TravelApp.API/appsettings.json`
-- `TravelApp.API/appsettings.Development.json` in Development
-- .NET user secrets in Development
-- Environment variables
+It uses Docker Compose to start SQL Server, MongoDB and Neo4j. DbUp then applies the SQL scripts, including tables, constraints, stored objects, indexes, test data and database permissions.
 
-Database setup loads the shared base `appsettings.json`, Development user secrets and environment variables through `TravelApp.Configuration`.
+MongoDB collections and Neo4j constraints are initialized by setup. Data is subsequently transferred from SQL Server using `TravelDb.Migrator`.
 
-The API and setup project use the same user secrets ID.
+The projects can be run from Visual Studio, Visual Studio Code or a terminal. Run the commands below from the repository root.
 
-Configure local values before running setup. To open the secrets file:
+### 1. Prerequisites
+
+Install the tools listed under Requirements before running the project.
+
+Start Docker Desktop and ensure it is using Linux containers.
+
+SQL Server, MongoDB and Neo4j do not need to be installed separately.
+
+Optional database tools include SQL Server Management Studio, DataGrip, MongoDB Compass and Neo4j Browser.
+
+Ollama is only required for generating AI activity recommendations. See the AI section below for instructions.
+
+### 2. Clone the repository
 
 ```powershell
-dotnet user-secrets edit --project TravelApp.API
+git clone https://github.com/hamfrasyd/PBA-Database-RejseOpgave.git
+cd PBA-Database-RejseOpgave
 ```
 
-The database setup requires these settings:
+Keep the terminal in this directory for the following commands.
 
-| Configuration key | Purpose |
-| --- | --- |
-| `ConnectionStrings:SqlTravelDb` | SQL connection used by the application. |
-| `ConnectionStrings:SqlTravelDbSetup` | SQL connection with setup and migration permissions. |
-| `ConnectionStrings:SqlTravelDbMaster` | SQL master connection used during database creation. |
-| `ConnectionStrings:MongoTravelDb` | MongoDB connection. |
-| `ConnectionStrings:Neo4jTravelDb` | Neo4j connection URI. |
-| `DatabaseNames:SqlTravelDb` | SQL database name. |
-| `DatabaseNames:MongoTravelDb` | MongoDB database name. |
-| `DatabaseNames:Neo4jTravelDb` | Neo4j database name. |
-| `Neo4jLogin:Username` | Neo4j username. |
-| `Neo4jLogin:Password` | Neo4j password. |
+### 3. Configure local connections
 
-Use values matching `compose.yaml` for local development. The application SQL connection and the setup SQL connection have different responsibilities and may use different credentials.
+The API, setup and migrator share the same User Secrets ID.
+
+Run the following in PowerShell to store the local database settings. These values match the default credentials in `compose.yaml` and the database user scripts.
+
+```powershell
+@'
+{
+  "ConnectionStrings": {
+    "SqlTravelDb": "Server=localhost,14331;Database=TravelDb;User Id=TravelAppApi;Password=TravelDb!Api2026;Encrypt=True;TrustServerCertificate=True;",
+    "SqlTravelDbSetup": "Server=localhost,14331;Database=TravelDb;User Id=sa;Password=TravelDB!2026Local;Encrypt=True;TrustServerCertificate=True;",
+    "SqlTravelDbMaster": "Server=localhost,14331;Database=master;User Id=sa;Password=TravelDB!2026Local;Encrypt=True;TrustServerCertificate=True;",
+    "MongoTravelDb": "mongodb://admin:TravelDB!2026Local@localhost:27018/?authSource=admin&replicaSet=rs0&directConnection=true",
+    "Neo4jTravelDb": "bolt://localhost:7687"
+  },
+  "DatabaseNames": {
+    "SqlTravelDb": "TravelDb",
+    "MongoTravelDb": "TravelDb",
+    "Neo4jTravelDb": "neo4j"
+  },
+  "Neo4jLogin": {
+    "Username": "neo4j",
+    "Password": "TravelDB!2026Local"
+  }
+}
+'@ | dotnet user-secrets set --project TravelApp.API
+```
+
+The API uses the restricted `TravelAppApi` SQL account. Setup and migration use the administrative connection.
+
+MongoDB uses `directConnection=true` because the application runs outside Docker and connects through the published local port.
+
+These settings are for local development. Keep production credentials separate. Environment variables override values from User Secrets and configuration files.
 
 Environment variables use double underscores instead of colons, for example:
 
@@ -79,43 +110,71 @@ AiRecommendations__Enabled
 
 Do not commit user secrets or production credentials.
 
-## Local database setup
+### 4. Set up the databases
 
-Start Docker, then run this command from the repository root:
+With Docker Desktop running, execute:
 
 ```powershell
-dotnet run --project TravelDb.Setup/TravelDb.Setup.csproj
+dotnet run --project TravelDb.Setup/TravelDb.Setup.csproj --launch-profile Development
 ```
 
 In Development, setup:
 
-1. Starts the database services in `compose.yaml`.
-2. Waits for SQL Server.
+1. Starts the three database containers through Docker Compose.
+2. Waits for the containers to be ready.
 3. Creates the SQL database if it does not exist.
 4. Applies pending SQL scripts through DbUp.
-5. Creates a SQL `.bak` backup inside the SQL container.
-6. Initializes MongoDB and Neo4j.
+5. Creates a full SQL backup inside the SQL Server container.
+6. Initializes MongoDB collections and Neo4j constraints.
 
-Local connection addresses:
+MongoDB is configured as a single-node replica set to support transactions.
 
-| Service | Address |
-| --- | --- |
-| SQL Server | `localhost,14331` |
-| MongoDB | `localhost:27018` |
-| Neo4j Browser | `http://localhost:7474` |
-| Neo4j Bolt | `bolt://localhost:7687` |
+When setup finishes successfully, the SQL database is populated with test data. MongoDB and Neo4j are ready for migration.
 
-The Compose configuration uses named volumes to preserve database data. Running setup again does not reset existing data.
+The containers use named volumes to preserve data between restarts. Running setup again does not reset the databases. DbUp tracks applied scripts; see “DbUp and existing databases” below for upgrade behavior.
 
-Local SQL backups are stored inside the SQL container under:
+SQL backups are stored inside the SQL Server container:
 
 ```text
 /var/opt/mssql/backup
 ```
 
-## Run the API
+### 5. Migrate the data
 
-From the repository root:
+Run the migrator after setup:
+
+```powershell
+dotnet run --project TravelDb.Migrator/TravelDb.Migrator.csproj --launch-profile Development
+```
+
+The migrator reads the SQL data and transforms it into MongoDB documents and Neo4j nodes and relationships.
+
+This is a one-time migration workflow. Subsequent changes made through one database provider are not automatically synchronized with the other databases.
+
+### 6. Connect to the databases
+
+Use the following addresses when connecting from your computer:
+
+| Database or tool | Address | Username | Password |
+| --- | --- | --- | --- |
+| SQL Server | `localhost,14331` | `sa` | `TravelDB!2026Local` |
+| MongoDB | `localhost:27018` | `admin` | `TravelDB!2026Local` |
+| Neo4j Browser | `http://localhost:7474` | `neo4j` | `TravelDB!2026Local` |
+| Neo4j Bolt | `bolt://localhost:7687` | `neo4j` | `TravelDB!2026Local` |
+
+For SQL Server, select **SQL Server Authentication** and open the `TravelDb` database. If required by your client, enable **Trust server certificate** for the local connection.
+
+For MongoDB Compass, use:
+
+```text
+mongodb://admin:TravelDB!2026Local@localhost:27018/?authSource=admin&replicaSet=rs0&directConnection=true
+```
+
+The local MongoDB database is named `TravelDb`. The Neo4j database is named `neo4j`.
+
+### 7. Run the API
+
+Run the API from the repository root:
 
 ```powershell
 dotnet run --project TravelApp.API/TravelApp.API.csproj --launch-profile https
@@ -123,14 +182,16 @@ dotnet run --project TravelApp.API/TravelApp.API.csproj --launch-profile https
 
 The HTTPS profile uses the Development environment.
 
-- API: `https://localhost:7274`
-- Swagger: `https://localhost:7274/swagger/index.html`
+- API: https://localhost:7274
+- Swagger: https://localhost:7274/swagger/index.html
 
-If the local HTTPS certificate is not trusted:
+If the local HTTPS certificate is not trusted, run:
 
 ```powershell
 dotnet dev-certs https --trust
 ```
+
+Use Swagger or Postman to call the endpoints. See the authentication section below for login instructions.
 
 ## Authentication
 
@@ -174,25 +235,27 @@ The model selects a candidate and produces a short Danish explanation. The appli
 
 Stored data includes the user, city, activity, explanation, age at generation, creation time, model name and prompt version.
 
-### Start Ollama
+### Install and start Ollama
 
-Install Ollama, then download the model:
+Install Ollama on Windows using PowerShell:
+
+```powershell
+irm https://ollama.com/install.ps1 | iex
+```
+
+After installation, open a new terminal and download the model:
 
 ```powershell
 ollama pull qwen3:4b-instruct
 ```
 
-Ensure Ollama is running at:
-
-```text
-http://localhost:11434
-```
-
-If it is not already running:
+Ollama normally runs in the background on Windows. If it is not running, start it with:
 
 ```powershell
 ollama serve
 ```
+
+The application connects to Ollama at `http://localhost:11434`.
 
 ### Enable generation locally
 

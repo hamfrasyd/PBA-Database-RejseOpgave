@@ -1,54 +1,81 @@
-﻿-- Local Docker only. SQL Server Agent and msdb exist in the Docker container.
--- Production is Azure SQL Database (EngineEdition 5) and skips this block.
--- The job text is dynamic SQL so Azure does not compile the msdb calls.
--- Test on Docker: EXEC msdb.dbo.sp_start_job @job_name = N'TravelDb - Expire invitations';
+﻿-- Lokalt SQL Server Agent-job.
+-- Azure SQL Database springer oprettelsen over.
+-- Dynamisk SQL forhindrer Azure i at kompilere msdb-kaldene.
 
 IF SERVERPROPERTY('EngineEdition') <> 5
 BEGIN
     EXEC(N'
-        IF EXISTS (
-            SELECT 1
-            FROM msdb.dbo.sysjobs
-            WHERE name = N''TravelDb - Expire invitations''
-        )
+        DECLARE @ExpirationJobId UNIQUEIDENTIFIER;
+        DECLARE @DailyScheduleId INT;
+        DECLARE @TargetDatabase SYSNAME = DB_NAME();
+
+        DECLARE @JobCommand NVARCHAR(MAX) = N''
+            DECLARE @DeletedInvitationCount INT;
+
+            EXEC dbo.ExpireInvitations
+                @ExpiredCount = @DeletedInvitationCount OUTPUT;
+
+            PRINT CONCAT(
+                N''''Antal slettede invitationer: '''',
+                @DeletedInvitationCount
+            );
+        '';
+
+        SELECT @ExpirationJobId = job_id
+        FROM msdb.dbo.sysjobs
+        WHERE name = N''TravelDb - Expire invitations'';
+
+        IF @ExpirationJobId IS NOT NULL
         BEGIN
-            PRINT N''Jobbet findes allerede.'';
+            -- Opdater jobbet, hvis det allerede findes.
+            EXEC msdb.dbo.sp_update_job
+                @job_id = @ExpirationJobId,
+                @enabled = 1,
+                @description =
+                    N''Sletter ubesvarede invitationer til rejser med startdato i dag eller tidligere i UTC.'';
+
+            EXEC msdb.dbo.sp_update_jobstep
+                @job_id = @ExpirationJobId,
+                @step_id = 1,
+                @step_name = N''Slet udløbne invitationer'',
+                @subsystem = N''TSQL'',
+                @database_name = @TargetDatabase,
+                @command = @JobCommand;
+
             RETURN;
         END;
 
-        DECLARE @ExpirationJobId UNIQUEIDENTIFIER;
-        DECLARE @DailyScheduleId INT;
-
+        -- Opret jobbet ved en ny opsætning.
         EXEC msdb.dbo.sp_add_job
             @job_name = N''TravelDb - Expire invitations'',
             @enabled = 1,
-            @description = N''Markerer Pending-invitationer som Expired efter 14 dage.'',
+            @description =
+                N''Sletter ubesvarede invitationer til rejser med startdato i dag eller tidligere i UTC.'',
             @job_id = @ExpirationJobId OUTPUT;
 
         EXEC msdb.dbo.sp_add_jobstep
             @job_id = @ExpirationJobId,
-            @step_name = N''Udløb gamle invitationer'',
+            @step_name = N''Slet udløbne invitationer'',
             @subsystem = N''TSQL'',
-            @database_name = N''TravelDb'',
-            @command = N''
-                DECLARE @ExpiredInvitationCount INT;
+            @database_name = @TargetDatabase,
+            @command = @JobCommand;
 
-                EXEC dbo.ExpireInvitations
-                    @ExpiredCount = @ExpiredInvitationCount OUTPUT;
+        -- Genbrug tidsplanen, hvis den allerede findes.
+        SELECT @DailyScheduleId = schedule_id
+        FROM msdb.dbo.sysschedules
+        WHERE name = N''TravelDb - Invitations daily 02:00'';
 
-                PRINT CONCAT(
-                    N''''Antal udløbne invitationer: '''',
-                    @ExpiredInvitationCount
-                );
-            '';
-
-        EXEC msdb.dbo.sp_add_schedule
-            @schedule_name = N''TravelDb - Invitations daily 02:00'',
-            @enabled = 1,
-            @freq_type = 4,
-            @freq_interval = 1,
-            @active_start_time = 020000,
-            @schedule_id = @DailyScheduleId OUTPUT;
+        IF @DailyScheduleId IS NULL
+        BEGIN
+            EXEC msdb.dbo.sp_add_schedule
+                @schedule_name =
+                    N''TravelDb - Invitations daily 02:00'',
+                @enabled = 1,
+                @freq_type = 4,
+                @freq_interval = 1,
+                @active_start_time = 020000,
+                @schedule_id = @DailyScheduleId OUTPUT;
+        END;
 
         EXEC msdb.dbo.sp_attach_schedule
             @job_id = @ExpirationJobId,
@@ -57,4 +84,4 @@ BEGIN
         EXEC msdb.dbo.sp_add_jobserver
             @job_id = @ExpirationJobId;
     ');
-END
+END;

@@ -1,40 +1,26 @@
-﻿-- Ændrer invitationer fra Pending til Expired, når de er mindst 14 dage gamle.
--- Bruger UTC som standard og returnerer antallet af opdaterede invitationer via en outputparameter.
+﻿-- Sletter ubesvarede invitationer, når rejsens startdato er i dag eller tidligere i UTC.
 
 CREATE OR ALTER PROCEDURE dbo.ExpireInvitations
-    @AsOfUtc datetime2 = NULL,
-    @ExpiredCount int = NULL OUTPUT
+    @AsOfUtc DATETIME2 = NULL,
+    @ExpiredCount INT = NULL OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    SET @ExpiredCount = 0;
-
     IF @AsOfUtc IS NULL
         SET @AsOfUtc = SYSUTCDATETIME();
 
-    DECLARE @PendingId int =
-    (
-        SELECT Id
-        FROM dbo.InvitationStatus
-        WHERE StatusName = N'Pending'
-    );
+    DECLARE @TomorrowUtc DATE =
+        DATEADD(DAY, 1, CONVERT(DATE, @AsOfUtc));
 
-    DECLARE @ExpiredId int =
-    (
-        SELECT Id
-        FROM dbo.InvitationStatus
-        WHERE StatusName = N'Expired'
-    );
-
-    IF @PendingId IS NULL OR @ExpiredId IS NULL
-        THROW 51002, N'Pending eller Expired mangler.', 1;
-
-    UPDATE dbo.Invite
-    SET InvitationStatus_Id = @ExpiredId
-    WHERE InvitationStatus_Id = @PendingId
-    AND SendDate <= DATEADD(DAY, -14, @AsOfUtc);
+    DELETE invitation
+    FROM dbo.Invite AS invitation
+    INNER JOIN dbo.Trip AS trip
+        ON trip.Id = invitation.Trip_Id
+    WHERE invitation.IsAccepted IS NULL
+      AND trip.StartDate IS NOT NULL
+      AND trip.StartDate < @TomorrowUtc;
 
     SET @ExpiredCount = @@ROWCOUNT;
 END;

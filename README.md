@@ -15,7 +15,7 @@ A local AI feature generates and stores a personal activity recommendation based
 - Git.
 - .NET 10 SDK.
 - Docker Desktop or Docker Engine with Docker Compose.
-- Available ports for the local databases.
+- Available ports for the local databases (14331, 27018, 7474, 7687, 7274, 11434)
 - Ollama with `qwen3:4b-instruct` if AI generation is enabled.
 
 Ollama is optional when working with other features or retrieving existing recommendations.

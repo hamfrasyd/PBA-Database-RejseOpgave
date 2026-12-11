@@ -1,5 +1,5 @@
 ﻿-- Opretter et samlet testsæt: geografi, 100 brugere, 25 grupper og 100 rejser.
--- Tilføjer også deltagere, aktiviteter, 100 venskaber, 50 opslag og 50 anmeldelser.
+-- Tilføjer også deltagere, 120 aktiviteter, 100 venskaber, 200 opslag og 210 anmeldelser.
 -- Hver kørsel tilføjer et nyt testsæt, men genbruger eksisterende geografiske data.
 
 SET NOCOUNT ON;
@@ -15,6 +15,11 @@ BEGIN TRY
     DECLARE @GroupCount INT = 25;
     DECLARE @GroupTripCount INT = 50;
     DECLARE @CompletedTripCount INT = 60;
+    DECLARE @PostsPerUser INT = 2;
+    -- Grupperejser har fire deltagere, og de øvrige gennemførte rejser har én.
+    DECLARE @ExpectedReviewCount INT =
+        (@GroupTripCount * @MembersPerGroup)
+        + (@CompletedTripCount - @GroupTripCount);
 
     DECLARE @InsertedUsers TABLE (
         UserNumber INT PRIMARY KEY,
@@ -303,6 +308,7 @@ BEGIN TRY
     WHERE InsertedTrip.TripNumber > @GroupTripCount;
 
     -- 6. Destinationer og aktiviteter: hver rejse besøger en by, hver femte besøger to.
+    -- Seks aktiviteter pr. by giver over 100 aktiviteter for de 20 destinationer.
 
     INSERT INTO dbo.TripStop (City_Id, Trip_Id)
     SELECT
@@ -326,6 +332,20 @@ BEGIN TRY
         CityId INT
     );
 
+    DECLARE @ActivityTemplates TABLE (
+        ActivityName NVARCHAR(128) NOT NULL PRIMARY KEY,
+        Description NVARCHAR(1024) NOT NULL
+    );
+
+    INSERT INTO @ActivityTemplates (ActivityName, Description)
+    VALUES
+        (N'walking tour', N'A guided walk through historic streets and local landmarks.'),
+        (N'food tasting', N'A small-group introduction to regional food at local venues.'),
+        (N'museum visit', N'A visit to a central museum with time for the main collection.'),
+        (N'neighbourhood market', N'A walk through a local market with regional produce and crafts.'),
+        (N'viewpoint visit', N'A trip to a well-known viewpoint for the city skyline.'),
+        (N'local workshop', N'A short hands-on workshop with a local host.');
+
     INSERT INTO dbo.Activity (City_Id, Name, Description)
     OUTPUT inserted.Id, inserted.City_Id
         INTO @InsertedActivities (ActivityId, CityId)
@@ -334,10 +354,7 @@ BEGIN TRY
         CONCAT(Destination.CityName, N' ', ActivityTemplate.ActivityName, N' [', @FixtureRunCode, N']'),
         ActivityTemplate.Description
     FROM @Destinations AS Destination
-    CROSS JOIN (VALUES
-        (N'walking tour', N'A guided walk through historic streets and local landmarks.'),
-        (N'food tasting', N'A small-group introduction to regional food at local venues.')
-    ) AS ActivityTemplate (ActivityName, Description);
+    CROSS JOIN @ActivityTemplates AS ActivityTemplate;
 
     INSERT INTO dbo.TripActivity (Trip_Id, Activity_Id)
     SELECT
@@ -368,7 +385,7 @@ BEGIN TRY
     JOIN @InsertedUsers AS NextUser
         ON NextUser.UserNumber = (FirstUser.UserNumber % 100) + 1;
 
-    -- 8. Opslag: 50 opslag fordelt på de første 50 brugere.
+    -- 8. Opslag: to opslag pr. bruger, så opslagstabellen har over 100 rækker.
 
     DECLARE @InsertedPosts TABLE (PostId INT PRIMARY KEY);
 
@@ -377,7 +394,7 @@ BEGIN TRY
     SELECT
         InsertedUser.UserId,
         CONCAT(
-            CASE InsertedUser.UserNumber % 5
+            CASE (InsertedUser.UserNumber + PostVariant.VariantNumber) % 5
                 WHEN 0 THEN N'Looking for recommendations for '
                 WHEN 1 THEN N'Just returned from a great trip to '
                 WHEN 2 THEN N'My favourite travel memory this year is from '
@@ -386,18 +403,18 @@ BEGIN TRY
             END,
             Destination.CityName,
             N'. ',
-            CASE InsertedUser.UserNumber % 3
-                WHEN 0 THEN N'The local food is definitely worth exploring.'
-                WHEN 1 THEN N'I recommend leaving time for walking around without a fixed plan.'
-                ELSE N'Next time I would book a longer stay and use public transport.'
+            CASE PostVariant.VariantNumber
+                WHEN 1 THEN N'The local food is definitely worth exploring.'
+                ELSE N'I recommend leaving time for walking around without a fixed plan.'
             END
         )
     FROM @InsertedUsers AS InsertedUser
+    CROSS JOIN (VALUES (1), (2)) AS PostVariant (VariantNumber)
     JOIN @Destinations AS Destination
-        ON Destination.DestinationNumber = ((InsertedUser.UserNumber - 1) % @DestinationCount) + 1
-    WHERE InsertedUser.UserNumber <= 50;
+        ON Destination.DestinationNumber = ((InsertedUser.UserNumber + PostVariant.VariantNumber - 1) % @DestinationCount) + 1
+    WHERE PostVariant.VariantNumber <= @PostsPerUser;
 
-    -- 9. Anmeldelser: 50 gennemførte rejser anmeldes af en af deres deltagere.
+    -- 9. Anmeldelser: hver deltager på en gennemført rejse skriver én anmeldelse.
 
     DECLARE @InsertedReviews TABLE (ReviewId INT PRIMARY KEY);
 
@@ -405,30 +422,28 @@ BEGIN TRY
     OUTPUT inserted.Id INTO @InsertedReviews (ReviewId)
     SELECT
         InsertedTrip.TripId,
-        Reviewer.UserId,
-        CASE InsertedTrip.TripNumber % 5
+        Participant.User_Id,
+        CASE (InsertedTrip.TripNumber + Participant.User_Id) % 5
             WHEN 0 THEN N'Excellent trip. The walking tour and local food were the highlights.'
             WHEN 1 THEN N'Good destination, but accommodation was more expensive than expected.'
             WHEN 2 THEN N'Well organised and easy to get around. I would happily return.'
             WHEN 3 THEN N'Enjoyable trip with a few transport delays. Allow more time between stops.'
             ELSE N'A memorable experience. Booking the activities in advance worked well.'
         END,
-        CONVERT(TINYINT, 2 + (InsertedTrip.TripNumber % 5))
+        CONVERT(TINYINT, 1 + ((InsertedTrip.TripNumber + Participant.User_Id) % 6))
     FROM @InsertedTrips AS InsertedTrip
-    CROSS APPLY (
-        SELECT MIN(Participant.User_Id) AS UserId
-        FROM dbo.TripParticipant AS Participant
-        WHERE Participant.Trip_Id = InsertedTrip.TripId
-    ) AS Reviewer
-    WHERE InsertedTrip.TripNumber <= 50;
+    JOIN dbo.TripParticipant AS Participant
+        ON Participant.Trip_Id = InsertedTrip.TripId
+    WHERE InsertedTrip.TripNumber <= @CompletedTripCount;
 
     -- 10. Kontroller testsættet før transaktionen gemmes.
 
     IF (SELECT COUNT(*) FROM @InsertedUsers) <> 100
        OR (SELECT COUNT(*) FROM @InsertedTrips) <> 100
        OR (SELECT COUNT(*) FROM @InsertedGroups) <> 25
-       OR (SELECT COUNT(*) FROM @InsertedPosts) <> 50
-       OR (SELECT COUNT(*) FROM @InsertedReviews) <> 50
+       OR (SELECT COUNT(*) FROM @InsertedPosts) <> 100 * @PostsPerUser
+       OR (SELECT COUNT(*) FROM @InsertedReviews) <> @ExpectedReviewCount
+       OR (SELECT COUNT(*) FROM @InsertedActivities) <> (SELECT COUNT(*) FROM @ActivityTemplates) * @DestinationCount
     BEGIN
         THROW 50001, 'Fixture counts do not match the requested counts.', 1;
     END;
@@ -487,8 +502,9 @@ BEGIN TRY
         50 AS SoloTrips,
         25 AS AddedGroups,
         100 AS AddedFriendships,
-        50 AS AddedPosts,
-        50 AS AddedReviews,
+        100 * @PostsPerUser AS AddedPosts,
+        @ExpectedReviewCount AS AddedReviews,
+        (SELECT COUNT(*) FROM @ActivityTemplates) * @DestinationCount AS AddedActivities,
         60 AS CompletedTrips,
         40 AS PlannedTrips;
 

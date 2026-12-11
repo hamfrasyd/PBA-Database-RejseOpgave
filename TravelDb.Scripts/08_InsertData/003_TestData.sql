@@ -207,7 +207,7 @@ BEGIN TRY
                     WHEN 3 THEN N'Hiking friends'
                     ELSE N'City break crew'
                 END,
-                N' ', @GroupNumber, N' [', @FixtureRunCode, N']'
+                N' ', @GroupNumber
             ),
             N'Friends planning shared journeys and local experiences.'
         );
@@ -351,7 +351,7 @@ BEGIN TRY
         INTO @InsertedActivities (ActivityId, CityId)
     SELECT
         Destination.CityId,
-        CONCAT(Destination.CityName, N' ', ActivityTemplate.ActivityName, N' [', @FixtureRunCode, N']'),
+        CONCAT(Destination.CityName, N' ', ActivityTemplate.ActivityName),
         ActivityTemplate.Description
     FROM @Destinations AS Destination
     CROSS JOIN @ActivityTemplates AS ActivityTemplate;

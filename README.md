@@ -151,6 +151,82 @@ The migrator reads the SQL data and transforms it into MongoDB documents and Neo
 
 This is a one-time migration workflow. Subsequent changes made through one database provider are not automatically synchronized with the other databases.
 
+### 5a. Restore database dumps (alternative to migration)
+
+As an alternative to running `TravelDb.Migrator`, MongoDB and Neo4j can be restored using the supplied database dumps.
+
+The dump files are located in the [database-dumps](./database-dumps) folder:
+
+- `mongodb.archive.gz`
+- `neo4j.dump`
+
+Complete steps 1–4 before restoring the databases. Run the following commands in PowerShell from the repository root.
+
+> **Warning:** Restoring the dumps overwrites existing data in the affected MongoDB collections and the Neo4j database. Back up any data you want to preserve.
+
+#### Restore MongoDB
+
+Copy the dump into the Docker container:
+
+```powershell
+docker cp ./database-dumps/mongodb.archive.gz travel-mongodb:/tmp/mongodb.archive.gz
+```
+
+Restore the database:
+
+```powershell
+docker exec -it travel-mongodb mongorestore `
+    --username admin `
+    --authenticationDatabase admin `
+    --archive=/tmp/mongodb.archive.gz `
+    --gzip `
+    --nsInclude="TravelDb.*" `
+    --drop
+```
+
+Enter the local MongoDB password specified in step 3 when prompted.
+**Password for MongoDB**
+```txt
+TravelDB!2026Local
+```
+
+The restored collections can be inspected using MongoDB Compass.
+
+#### Restore Neo4j
+
+Stop Neo4j before restoring the database:
+
+```powershell
+docker compose stop neo4j
+```
+
+Restore the dump using a temporary container:
+
+```powershell
+$dumpDirectory = (Resolve-Path "./database-dumps").Path
+
+docker compose run --rm --no-deps `
+    -v "${dumpDirectory}:/backups:ro" `
+    neo4j neo4j-admin database load neo4j `
+    --from-path=/backups `
+    --overwrite-destination=true
+```
+
+Once the restore completes successfully, start Neo4j again:
+
+```powershell
+docker compose up -d neo4j
+```
+
+Open [Neo4j Browser](http://localhost:7474) and verify the restored data:
+
+```cypher
+MATCH (n)
+RETURN labels(n) AS Labels, count(n) AS Total;
+```
+
+Once both databases have been restored, continue to step 6. Running `TravelDb.Migrator` is not required.
+
 ### 6. Connect to the databases
 
 Use the following addresses when connecting from your computer:

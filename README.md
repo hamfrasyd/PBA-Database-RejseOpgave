@@ -195,6 +195,19 @@ Use Swagger or Postman to call the endpoints. See the authentication section bel
 
 ## Authentication
 
+### Demo users
+
+The setup creates two application accounts:
+
+| Username | Password | Application role |
+| --- | --- | --- |
+| `oliver.test` | `TravelDemo!Oliver2026` | `Admin` |
+| `anna.test` | `TravelDemo!Anna2026` | `User` |
+
+These are application roles, separate from the SQL database roles.
+
+### Log in
+
 Log in using an existing account:
 
 ```http

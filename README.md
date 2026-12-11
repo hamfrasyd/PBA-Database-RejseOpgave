@@ -346,7 +346,7 @@ SQL scripts are organized under `TravelDb.Scripts`:
 
 The AI recommendation table follows the existing structure: table creation, constraints, indexes and permissions are placed in their corresponding folders.
 
-Use `TravelDb.Setup` for the current database setup. The combined file in `docs/One-Full-DB-Schema.sql` does not currently include the AI recommendation table.
+Use `TravelDb.Setup` for the current database setup.
 
 ### DbUp and existing databases
 

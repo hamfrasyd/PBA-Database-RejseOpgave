@@ -59,7 +59,7 @@ namespace TravelApp.DataAccess.UnitOfWork
             //Posts = new MongoPostRepository(_database, _session);
             //Groups = new MongoGroupRepository(_database, _session);
             //Reviews = new MongoReviewRepository(_database, _session);
-            //Friendships = new MongoFriendshipRepository(_database, _session);
+            Friendships = new MongoFriendshipRepository(_database, _session, _idGenerator);
             //Invitations = new MongoInvitationRepository(_database, _session);
         }
 

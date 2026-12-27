@@ -48,7 +48,8 @@ public static class Neo4jRelationshipMapper
                 "Friendship",
                 "User", "UserA_Id",
                 "User", "UserB_Id",
-                "Friend_With"),
+                "Friend_With",
+                ["Id", "StartDate"]),
 
             new Relation(
                 "Country",

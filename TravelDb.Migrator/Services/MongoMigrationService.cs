@@ -53,10 +53,20 @@ public class MongoMigrationService
             // Kontrollerer at alle forventede dokumenter findes.
             await ValidateMigrationAsync(collection, documents, collectionName);
 
-            // Initialiserer ID-tælleren efter en vellykket migrering.
+            // Initialiserer ID-tælleren for selve collectionen.
             if (_collectionsWithCounters.Contains(collectionName))
             {
                 await InitializeCounterAsync(collectionName, documents);
+            }
+
+            // Initialiserer venskabernes ID-tæller ud fra
+            // de venskaber, der ligger indlejret hos brugerne.
+            if (collectionName == "users")
+            {
+                List<BsonDocument> friendships = documents.SelectMany(user => user["friendships"].AsBsonArray)
+                    .Select(value => value.AsBsonDocument).ToList();
+
+                await InitializeCounterAsync("friendships", friendships);
             }
         }
     }

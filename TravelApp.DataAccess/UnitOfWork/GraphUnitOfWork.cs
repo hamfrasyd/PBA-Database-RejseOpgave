@@ -51,7 +51,7 @@ namespace TravelApp.DataAccess.UnitOfWork
             //Posts = new GraphPostRepository(_transaction);
             //Groups = new GraphGroupRepository(_transaction);
             //Reviews = new GraphReviewRepository(_transaction);
-            //Friendships = new GraphFriendshipRepository(_transaction);
+            Friendships = new GraphFriendshipRepository(_transaction);
             //Invitations = new GraphInvitationRepository(_transaction);
         }
 

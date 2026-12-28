@@ -47,6 +47,7 @@ public class Neo4jMigrationService
         await Neo4jRelationshipMapper.MigrateAsync(session, snapshot);
 
         await InitializeActivitySequenceAsync(session);
+        await InitializeFriendshipSequenceAsync(session);
     }
 
     /// <summary>
@@ -69,5 +70,25 @@ public class Neo4jMigrationService
         IResultCursor result = await session.RunAsync(query);
 
         await result.ConsumeAsync(); 
+    }
+
+    /// <summary>Initializes the friendship ID sequence from migrated data.</summary>
+    private static async Task InitializeFriendshipSequenceAsync(IAsyncSession session)
+    {
+        const string query = """
+        MATCH ()-[friendship:Friend_With]->()
+        WITH coalesce(max(friendship.Id), 0) AS maxId
+        MERGE (sequence:IdSequence {name: 'Friendship'})
+        ON CREATE SET sequence.value = maxId
+        ON MATCH SET sequence.value =
+            CASE
+                WHEN sequence.value < maxId THEN maxId
+                ELSE sequence.value
+            END
+        """;
+
+        IResultCursor result = await session.RunAsync(query);
+
+        await result.ConsumeAsync();
     }
 }

@@ -48,6 +48,7 @@ public class Neo4jMigrationService
 
         await InitializeActivitySequenceAsync(session);
         await InitializeFriendshipSequenceAsync(session);
+        await InitializeUserSequenceAsync(session);
     }
 
     /// <summary>
@@ -86,6 +87,30 @@ public class Neo4jMigrationService
                 ELSE sequence.value
             END
         """;
+
+        IResultCursor result = await session.RunAsync(query);
+
+        await result.ConsumeAsync();
+    }
+    
+    /// <summary>Initializes the user ID sequence from migrated data.</summary>
+    private static async Task InitializeUserSequenceAsync(IAsyncSession session)
+    {
+        const string query = """
+            MATCH (user:User)
+
+            WITH coalesce(max(user.id), 0) AS maxId
+
+            MERGE (sequence:IdSequence {name: 'User'})
+
+            ON CREATE SET sequence.value = maxId
+
+            ON MATCH SET sequence.value =
+                CASE
+                    WHEN sequence.value < maxId THEN maxId
+                    ELSE sequence.value
+                END
+            """;
 
         IResultCursor result = await session.RunAsync(query);
 

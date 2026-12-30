@@ -299,7 +299,7 @@ namespace TravelApp.DataAccess.GraphRepositories
                     }
             
                     OR EXISTS {
-                        MATCH (:UserAccount {TravelUserId: $userId})}}
+                        MATCH (:UserAccount {TravelUserId: $userId})}
                     OR EXISTS {
                         MATCH (:ActivityRecommendation {User_Id: $userId})}
                     ) AS HasBlockingReferences

@@ -47,7 +47,7 @@ namespace TravelApp.DataAccess.UnitOfWork
             Activities = new GraphActivitiesRepository(_transaction);
             Locations = new GraphLocationsRepository(_transaction);
             //Trips = new GraphTripRepository(_transaction);
-            //Users = new GraphUserRepository(_transaction);
+            Users = new GraphUserRepository(_transaction);
             //Posts = new GraphPostRepository(_transaction);
             //Groups = new GraphGroupRepository(_transaction);
             //Reviews = new GraphReviewRepository(_transaction);

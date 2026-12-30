@@ -19,7 +19,6 @@ namespace TravelApp.DataAccess.UnitOfWork
         private readonly ILogger<MongoUnitOfWork> _logger;
         private readonly MongoIdGenerator _idGenerator;
 
-
         public IAchievementRepository Achievements { get; }
         public IActivitiesRepository Activities { get; }
         public ILocationsRepository Locations { get; }
@@ -55,7 +54,7 @@ namespace TravelApp.DataAccess.UnitOfWork
             Activities = new MongoActivitiesRepository(_database, _session, _idGenerator);
             //Locations = new MongoLocationsRepository(_database, _session, _idGenerator);
             //Trips = new MongoTripRepository(_database, _session);
-            //Users = new MongoUserRepository(_database, _session);
+            Users = new MongoUserRepository(_database, _session, _idGenerator);
             //Posts = new MongoPostRepository(_database, _session);
             //Groups = new MongoGroupRepository(_database, _session);
             //Reviews = new MongoReviewRepository(_database, _session);

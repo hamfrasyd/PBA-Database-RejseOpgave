@@ -63,10 +63,21 @@ public class MongoMigrationService
             // de venskaber, der ligger indlejret hos brugerne.
             if (collectionName == "users")
             {
-                List<BsonDocument> friendships = documents.SelectMany(user => user["friendships"].AsBsonArray)
-                    .Select(value => value.AsBsonDocument).ToList();
+                List<BsonDocument> friendships = documents
+                    .SelectMany(user => user["friendships"].AsBsonArray)
+                    .Select(value => value.AsBsonDocument)
+                    .ToList();
 
                 await InitializeCounterAsync("friendships", friendships);
+
+                List<BsonDocument> posts = documents
+                    .SelectMany(user => user["posts"].AsBsonArray)
+                    .Select(value => value.AsBsonDocument)
+                    .ToList();
+
+                ValidateIds(posts, "posts");
+
+                await InitializeCounterAsync("posts", posts);
             }
         }
     }

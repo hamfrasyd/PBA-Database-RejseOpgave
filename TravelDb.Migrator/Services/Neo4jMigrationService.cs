@@ -51,6 +51,7 @@ public class Neo4jMigrationService
         await InitializeUserSequenceAsync(session);
         await InitializePostSequenceAsync(session);
         await InitializeCitySequenceAsync(session);
+        await InitializeTripSequenceAsync(session);
     }
 
     /// <summary>
@@ -152,6 +153,30 @@ public class Neo4jMigrationService
             WITH coalesce(max(city.id), 0) AS maxId
 
             MERGE (sequence:IdSequence {name: 'City'})
+            
+            ON CREATE SET sequence.value = maxId
+            
+            ON MATCH SET sequence.value =
+                CASE
+                    WHEN sequence.value < maxId THEN maxId
+                    ELSE sequence.value
+                END
+            """;
+
+        IResultCursor result = await session.RunAsync(query);
+
+        await result.ConsumeAsync();
+    }
+
+    /// <summary>Initializes the trip ID sequence from migrated data.</summary>
+    private static async Task InitializeTripSequenceAsync(IAsyncSession session)
+    {
+        const string query = """
+            MATCH (trip:Trip)
+
+            WITH coalesce(max(trip.id), 0) AS maxId
+
+            MERGE (sequence:IdSequence {name: 'Trip'})
             
             ON CREATE SET sequence.value = maxId
             

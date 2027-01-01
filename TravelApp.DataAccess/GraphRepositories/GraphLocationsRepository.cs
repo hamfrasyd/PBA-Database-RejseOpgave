@@ -137,8 +137,8 @@ namespace TravelApp.DataAccess.GraphRepositories
                   -[:In_Country]->(country:Country)
                   -[:In_Continent]->(continent:Continent)
 
-            OPTIONAL MATCH (review:Review)--(trip:Trip)
-                           -[:Has_Stops]->(city)
+            OPTIONAL MATCH (review:Review)-[:Reviews]->(trip:Trip)
+                  -[:Has_Stops]->(city)
 
             WITH DISTINCT city, country, continent, review
 

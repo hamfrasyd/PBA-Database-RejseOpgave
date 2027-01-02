@@ -55,7 +55,7 @@ namespace TravelApp.DataAccess.UnitOfWork
             //Locations = new MongoLocationsRepository(_database, _session, _idGenerator);
             //Trips = new MongoTripRepository(_database, _session);
             Users = new MongoUserRepository(_database, _session, _idGenerator);
-            //Posts = new MongoPostRepository(_database, _session);
+            Posts = new MongoPostRepository(_database, _session, _idGenerator);
             //Groups = new MongoGroupRepository(_database, _session);
             //Reviews = new MongoReviewRepository(_database, _session);
             Friendships = new MongoFriendshipRepository(_database, _session, _idGenerator);

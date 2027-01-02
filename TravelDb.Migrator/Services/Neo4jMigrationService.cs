@@ -49,6 +49,9 @@ public class Neo4jMigrationService
         await InitializeActivitySequenceAsync(session);
         await InitializeFriendshipSequenceAsync(session);
         await InitializeUserSequenceAsync(session);
+        await InitializePostSequenceAsync(session);
+        await InitializeCitySequenceAsync(session);
+        await InitializeTripSequenceAsync(session);
     }
 
     /// <summary>
@@ -105,6 +108,78 @@ public class Neo4jMigrationService
 
             ON CREATE SET sequence.value = maxId
 
+            ON MATCH SET sequence.value =
+                CASE
+                    WHEN sequence.value < maxId THEN maxId
+                    ELSE sequence.value
+                END
+            """;
+
+        IResultCursor result = await session.RunAsync(query);
+
+        await result.ConsumeAsync();
+    }
+
+    /// <summary>Initializes the post ID sequence from migrated data.</summary>
+    private static async Task InitializePostSequenceAsync(IAsyncSession session)
+    {
+        const string query = """
+            MATCH (post:Post)
+
+            WITH coalesce(max(post.id), 0) AS maxId
+
+            MERGE (sequence:IdSequence {name: 'Post'})
+            
+            ON CREATE SET sequence.value = maxId
+            
+            ON MATCH SET sequence.value =
+                CASE
+                    WHEN sequence.value < maxId THEN maxId
+                    ELSE sequence.value
+                END
+            """;
+
+        IResultCursor result = await session.RunAsync(query);
+
+        await result.ConsumeAsync();
+    }
+
+    /// <summary>Initializes the city ID sequence from migrated data.</summary>
+    private static async Task InitializeCitySequenceAsync(IAsyncSession session)
+    {
+        const string query = """
+            MATCH (city:City)
+
+            WITH coalesce(max(city.id), 0) AS maxId
+
+            MERGE (sequence:IdSequence {name: 'City'})
+            
+            ON CREATE SET sequence.value = maxId
+            
+            ON MATCH SET sequence.value =
+                CASE
+                    WHEN sequence.value < maxId THEN maxId
+                    ELSE sequence.value
+                END
+            """;
+
+        IResultCursor result = await session.RunAsync(query);
+
+        await result.ConsumeAsync();
+    }
+
+    /// <summary>Initializes the trip ID sequence from migrated data.</summary>
+    private static async Task InitializeTripSequenceAsync(IAsyncSession session)
+    {
+        const string query = """
+            MATCH (trip:Trip)
+
+            WITH coalesce(max(trip.id), 0) AS maxId
+
+            MERGE (sequence:IdSequence {name: 'Trip'})
+            
+            ON CREATE SET sequence.value = maxId
+            
             ON MATCH SET sequence.value =
                 CASE
                     WHEN sequence.value < maxId THEN maxId
